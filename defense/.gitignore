@@ -1,0 +1,10 @@
+# Generated render and validation files
+/.codex-finalizer/
+/.build/*
+!/.build/build_defense_deck.mjs
+/output/
+
+# LaTeX intermediates for the two optional source diagrams
+/assets/*.aux
+/assets/*.log
+/assets/*.pdf

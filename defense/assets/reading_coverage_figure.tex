@@ -1,0 +1,56 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{libertine}
+\usepackage{tikz}
+\usepackage{xcolor}
+\definecolor{tab_blue}{HTML}{1F77B4}
+\definecolor{tab_orange}{HTML}{FF7F0E}
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    reading/.style={
+        circle,
+        draw=tab_orange!80!black,
+        fill=tab_orange!15,
+        minimum size=0.72cm,
+        inner sep=1pt,
+        font=\scriptsize\bfseries
+    },
+    continuation/.style={
+        circle,
+        fill=tab_blue,
+        draw=tab_blue!70!black,
+        inner sep=1.8pt
+    }
+]
+    \begin{scope}[shift={(-4.25,0)}]
+        \draw[rounded corners=2pt, black!45] (-3.65,-1.70) rectangle (3.65,2.05);
+        \node[font=\bfseries] at (0,1.72) {(a) Broad output spread};
+        \node[reading] at (-1.75,0.45) {$R_1$};
+        \node[reading] at (1.75,0.45) {$R_2$};
+        \draw[densely dashed, black!30] (0,-1.15) -- (0,1.20);
+        \foreach \x/\y in {
+            -2.90/1.10,-2.65/0.15,-2.45/-0.95,-1.95/1.15,
+            -1.50/-0.75,-0.95/0.90,-0.55/-1.05,-0.20/0.15
+        } {\node[continuation] at (\x,\y) {};}
+        \node[align=center, font=\footnotesize] at (0,-1.42)
+            {Outputs differ, but few support $R_2$.};
+    \end{scope}
+    \begin{scope}[shift={(4.25,0)}]
+        \draw[rounded corners=2pt, black!45] (-3.65,-1.70) rectangle (3.65,2.05);
+        \node[font=\bfseries] at (0,1.72) {(b) Coverage of both readings};
+        \node[reading] at (-1.75,0.45) {$R_1$};
+        \node[reading] at (1.75,0.45) {$R_2$};
+        \draw[densely dashed, black!30] (0,-1.15) -- (0,1.20);
+        \foreach \x/\y in {
+            -2.35/0.90,-2.10/0.05,-1.55/1.05,-1.20/-0.35,
+            1.10/-0.45,1.45/1.05,1.95/0.00,2.30/0.85
+        } {\node[continuation] at (\x,\y) {};}
+        \node[align=center, font=\footnotesize] at (0,-1.42)
+            {Both readings receive nearby continuations.};
+    \end{scope}
+    \node[continuation] at (-3.15,-2.25) {};
+    \node[anchor=west, font=\footnotesize] at (-2.96,-2.25) {generated continuation};
+    \node[reading, minimum size=0.58cm] at (1.25,-2.25) {$R$};
+    \node[anchor=west, font=\footnotesize] at (1.58,-2.25) {annotated reading};
+\end{tikzpicture}
+\end{document}

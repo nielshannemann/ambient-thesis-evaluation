@@ -1,0 +1,41 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{libertine}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{xcolor}
+\definecolor{tab_blue}{HTML}{1F77B4}
+\definecolor{tab_orange}{HTML}{FF7F0E}
+\begin{document}
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >=Latex,
+    state/.style={draw,rounded corners=2pt,align=center,minimum height=1.05cm,
+        text width=3.15cm,inner sep=4pt},
+    ar/.style={state,fill=tab_blue!9},
+    diffusion/.style={state,fill=tab_orange!11},
+    arrow/.style={->,thick},
+    update/.style={midway,above,fill=white,inner sep=1pt,font=\scriptsize}
+]
+    \node[font=\scriptsize\bfseries] at (-4.55,2.70) {$0\%$ progress};
+    \node[font=\scriptsize\bfseries] at (0,2.70) {$50\%$ progress};
+    \node[font=\scriptsize\bfseries] at (4.55,2.70) {$100\%$ progress};
+    \node[font=\bfseries,anchor=east,align=right] at (-6.45,1.75) {LLaMA\\context};
+    \node[ar] (ar0) at (-4.55,1.75) {ambiguous prompt};
+    \node[ar] (ar10) at (0,1.75) {prompt + 10 generated tokens};
+    \node[ar] (ar20) at (4.55,1.75) {prompt + 20 generated tokens};
+    \draw[arrow] (ar0) -- (ar10);
+    \draw[arrow] (ar10) -- (ar20);
+    \node[font=\scriptsize,align=center] at (0,0.93)
+        {At every state, score the same two readings.};
+    \node[font=\bfseries,anchor=east,align=right] at (-6.45,-0.35) {LLaDA\\scoring input};
+    \node[diffusion] (df0) at (-4.55,-0.35) {all target tokens masked};
+    \node[diffusion] (df10) at (0,-0.35) {half the target tokens masked};
+    \node[diffusion] (df20) at (4.55,-0.35) {one target token masked};
+    \draw[arrow] (df0) -- (df10);
+    \draw[arrow] (df10) -- (df20);
+    \node[font=\scriptsize,align=center] at (0,-1.17)
+        {At every state, reconstruct the masked tokens of both readings.};
+    \node[draw,rounded corners=2pt,fill=black!5,align=center,text width=11.8cm,inner sep=4pt]
+        at (0,-2.02) {Two losses become two normalized weights. Binary entropy measures how balanced they are.};
+\end{tikzpicture}
+\end{document}

@@ -59,6 +59,8 @@ example_dirs/
 .env.*
 /todo.txt
 /debug.log
+/.chart-data-*/
+/.codex-finalizer/
 /docs/thesis_final_feedback_audit_*.md
 /docs/thesis_intro_feedback_plan_*.md
 /docs/thesis_reader_review.md
