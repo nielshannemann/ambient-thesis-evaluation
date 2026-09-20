@@ -1,0 +1,29 @@
+\section{Conclusion} \label{sec:conclusion}
+
+This thesis asked whether ranking supplied readings, covering them in free continuations, and following the balance between their scores lead to the same conclusion about which checkpoint performs better. The three evaluations produce different orderings. This chapter summarizes those differences and identifies the validation and extensions that follow from them.
+
+\subsection{Summary}
+
+With the original continuation counts, LLaMA more often ranks every gold reading ahead of the distractor. When its pools are repeatedly reduced to the \(N=10\) continuations per candidate used for LLaDA, its mean accuracy equals that of the best observed LLaDA setting after rounding. High ranking accuracy is not consistently accompanied by well-formed, predictable text. LLaDA settings with few reverse updates produce frequent artifacts and continuations with high perplexity under the reference models. Raising LLaMA's temperature produces the highest observed ranking accuracy but also an artifact rate approaching 50\% and extreme perplexity. Continuation count and the properties of the generated text are therefore necessary for interpreting the ranking result.
+
+In the free-continuation experiment, LLaMA's continuations are more dispersed in embedding space. Its MTC-Cos score is also slightly higher, although this measure assigns every output to a reading even when the output is off-topic. LLaDA instead has higher silhouette scores when the cluster count is fixed to the number of gold readings, and the automatic NLI classifier finds substantially greater support for its least-covered reading. The geometric measurements and the two coverage procedures therefore do not produce a single ordering.
+
+The reading-score profiles add a target-dependent result. LLaMA's mean profile remains fairly flat. LLaDA's profile first becomes more one-sided and then grows more balanced toward its endpoint. The mean areas are similar, but LLaDA has higher mean endpoint entropy, higher mean item-level maxima, and fewer profiles below the chosen cutoff when two gold readings are compared. Replacing one reading with the distractor reverses the estimated endpoint difference, although its interval includes zero. Because the profiles are constructed from different loss scales and forms of context, these cross-model differences remain descriptive.
+
+The layerwise probe crossover also appears on unambiguous NLI pairs, so it is not specific to ambiguous inputs. The VNE controls produce similarly small spectral decreases for gold disambiguations, distractors, and readings from other items. In the supplementary explanation task, the LLM judge prefers responses from the instruction-tuned LLaMA checkpoint in 501 of 543 comparisons.
+
+Neither checkpoint performs best across all three primary evaluations. Ranking supplied readings, covering them in free continuations, and following their relative scores as context becomes available capture distinct behaviors. An ambiguity evaluation should therefore state which of them it intends to measure.
+
+\subsection{Future Work} \label{sec:future_work}
+
+Future work should first validate the automatic judgments and scoring procedures, then broaden the model and dataset comparison and isolate the mechanisms that distinguish the two generation paradigms. A longer-term extension is interactive ambiguity handling.
+
+Human annotators could assess whether continuations support each reading and remain relevant and fluent. A revised explanation prompt should ask about whichever sentence is marked ambiguous in an item. Annotators could then assess whether the responses distinguish the alternatives and explain their effect on the NLI relation. Comparing human and automatic judgments would reveal which distinctions the evaluators capture reliably.
+
+Future ranking experiments should select LLaDA's generation and scoring settings on development items before evaluating the fixed configuration on a separate test set. The reconstruction score should also be checked against alternative procedures. The same stored continuations could be rescored by masking one token at a time, as in pseudo-log-likelihood \cite{salazar-etal-2020-masked}, or by methods that construct scores from different token prediction orders and reveal rules \cite{ou2025absorbing,turok2026duel}. Comparing the resulting rankings with human judgments would show which procedures best capture compatibility between a continuation and its prompt.
+
+The reading-score profiles require two further checks. Varying the reconstruction sample count \(K\) at each mask ratio would test the stability of the entropy curves, while several endpoint cutoffs would show how strongly the Collapse Rate depends on its threshold. Calibration remains a separate problem: additional reconstruction samples can stabilize an estimate, but cannot place the two profile procedures on a common scale.
+
+Additional ambiguity datasets and independently trained AR and masked diffusion models at several scales would test how broadly the findings hold. A mechanism-focused experiment could save partially generated outputs and measure reading support as tokens become fixed, while varying context visibility and token reveal order separately. Matching training data, objectives, and model scale as closely as possible would help isolate their contributions.
+
+Finally, future evaluations could move from isolated sentences to conversations. An ambiguous request may require the model to choose an interpretation, explain alternatives, ask for clarification, or abstain. Multi-turn tests could examine whether it asks when clarification is needed and uses the reply appropriately, connecting reading-level evaluation to the practical question of whether the model understands what the user meant.

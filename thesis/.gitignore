@@ -1,0 +1,27 @@
+# LaTeX build products
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Keep the current compiled thesis, but ignore other root-level PDF builds
+/*.pdf
+!/main.pdf
+
+# Local review and recovery material
+/.qa/
+/_build_review/
+/tmp/
+/build-pass1.txt
+/main.bbl-SAVE-ERROR
+/bibliography/*_backup.bib
+/scripts/__pycache__/

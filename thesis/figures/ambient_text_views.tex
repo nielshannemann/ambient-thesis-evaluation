@@ -1,0 +1,50 @@
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        font=\small,
+        sentence/.style={
+            text width=6.7cm,
+            minimum height=1.75cm,
+            align=left,
+            inner sep=6pt,
+            draw=black!35
+        },
+        viewlabel/.style={font=\footnotesize, align=center}
+    ]
+        \node[anchor=west, font=\small\bfseries] at (0,0.65) {Attendance reading};
+        \node[sentence, anchor=north west, fill=tab_blue!8] (p1) at (0,0.4)
+            {\textbf{Disambiguated premise}\\I don't know how many people attend the music school.};
+        \node[sentence, anchor=north west, fill=black!5] (h1) at (7.55,0.4)
+            {\textbf{Unchanged hypothesis}\\I don't know how many people attend the music school.};
+
+        \draw[tab_blue!65!black, thick]
+            ($(p1.south west)+(0,-0.10)$) -- ($(p1.south west)+(0,-0.25)$)
+            -- ($(p1.south east)+(0,-0.25)$) -- ($(p1.south east)+(0,-0.10)$);
+        \node[viewlabel, anchor=north, text=tab_blue!65!black]
+            at ($(p1.south)+(0,-0.28)$) {disambiguated-side view};
+        \draw[black!70, thick]
+            ($(p1.south west)+(0,-0.78)$) -- ($(p1.south west)+(0,-0.93)$)
+            -- ($(h1.south east)+(0,-0.93)$) -- ($(h1.south east)+(0,-0.78)$);
+        \node[viewlabel, anchor=north]
+            at ($(p1.south west)!0.5!(h1.south east)+(0,-0.96)$) {complete-pair view};
+
+        \node[anchor=west, font=\small\bfseries] at (0,-3.05) {Building-size reading};
+        \node[sentence, anchor=north west, fill=black!5] (h2) at (7.55,-3.3)
+            {\textbf{Unchanged hypothesis}\\I don't know how many people attend the music school.};
+        \node[sentence, anchor=north west, fill=tab_blue!8] (p2) at (0,-3.3)
+            {\textbf{Disambiguated premise}\\I don't know how big the music school building is.};
+
+        \draw[tab_blue!65!black, thick]
+            ($(p2.south west)+(0,-0.10)$) -- ($(p2.south west)+(0,-0.25)$)
+            -- ($(p2.south east)+(0,-0.25)$) -- ($(p2.south east)+(0,-0.10)$);
+        \node[viewlabel, anchor=north, text=tab_blue!65!black]
+            at ($(p2.south)+(0,-0.28)$) {disambiguated-side view};
+        \draw[black!70, thick]
+            ($(p2.south west)+(0,-0.78)$) -- ($(p2.south west)+(0,-0.93)$)
+            -- ($(h2.south east)+(0,-0.93)$) -- ($(h2.south east)+(0,-0.78)$);
+        \node[viewlabel, anchor=north]
+            at ($(p2.south west)!0.5!(h2.south east)+(0,-0.96)$) {complete-pair view};
+    \end{tikzpicture}
+    \caption{Text views for the music-school item. The short brackets select the two premises for comparison; the long brackets select the two complete pairs. The gray hypothesis is identical in both readings.}
+    \label{fig:ambient_text_views}
+\end{figure}

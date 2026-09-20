@@ -1,0 +1,41 @@
+\section{Introduction} \label{sec:introduction}
+Ambiguity is an ordinary property of natural language. A sentence can permit several readings, and the intended interpretation may only become clear from further context. If a language model settles on one reading too early, it may answer a different question from the one the user intended. A better response might keep the alternatives open or ask for clarification. Current models do not always recognize or distinguish these alternatives reliably, which has motivated dedicated benchmarks and ambiguity-aware alignment methods \cite{liu2023ambient,kim-etal-2024-aligning}.
+
+This thesis compares how one autoregressive (AR) model and one masked diffusion model respond to ambiguous sentences. It asks whether a model that ranks annotated readings more successfully also covers those readings more fully in its generated continuations.
+
+\subsection{Motivation and Problem Statement} \label{subsec:motivation}
+The sentence in Figure~\ref{fig:generation_mechanisms}, ``The editor did not find many mistakes in the paper,'' makes the issue concrete. It can suggest that the paper contained only a few mistakes, or that more mistakes may have existed but the editor failed to find them. A continuation can make either interpretation explicit.
+
+How a model builds this continuation could affect which reading it expresses. Models process text in \emph{tokens}, units such as words or word parts. In AR generation, each emitted token becomes part of the fixed left context for every later prediction. Once the beginning of a continuation favors one reading, all later tokens are generated in that context. A masked diffusion model instead fills masked positions over a series of updates, using visible tokens on both sides \cite{austin2021structured,nie2025llada}. A visible word near the end of the sentence can therefore help determine an earlier position that is still masked. Figure~\ref{fig:generation_mechanisms} illustrates this difference with two possible continuations of the editor sentence.
+
+\input{figures/generation_mechanisms}
+
+A model could recognize both readings of the editor sentence yet repeatedly express only one. Its outputs could paraphrase that reading or switch to unrelated topics. Distinguishing these cases requires separate tests. One experiment ranks the annotated readings using continuations prompted by each one, while another examines continuations generated from the ambiguous sentence itself. A third follows how the scores of two fixed readings change as more context is added.
+
+AMBIENT provides such annotations for ambiguous natural language inference (NLI) examples \cite{liu2023ambient}. In NLI, a model decides whether a premise entails a hypothesis, contradicts it, or leaves its truth undecided. Many benchmarks assign one target label even when an input permits several defensible interpretations \cite{Plank2022HumanLabelVariation}. AMBIENT instead supplies explicit readings and their corresponding NLI labels. Its ranking test also uses a \emph{distractor}: a semantically related sentence that is not a valid reading of the ambiguous input.
+
+Using this benchmark, the thesis compares the similarly sized \llamabasefull{} and \lladabasefull{} base models \cite{dubey2024llama,nie2025llada}. In developing LLaDA, its authors aligned many architecture parameters with LLaMA 3 8B and adjusted others to retain a comparable model size \cite{nie2025llada}. Their similar scale makes the two models a useful pair for this comparison. Their training and other design choices still differ, so the comparison cannot isolate the effect of architecture.
+
+\FloatBarrier
+\subsection{Research Objectives and Questions} \label{subsec:research_objectives}
+Ambiguity handling can refer to several different model behaviors. This thesis examines three of them: how the models rank annotated readings, which readings appear in their free continuations, and how the balance between two reading scores changes as more context becomes available. Three primary experiments address these questions using AMBIENT:
+\begin{enumerate}
+    \item \textbf{RQ1 (Reading Ranking):} How often does each evaluated base model rank every valid reading of an ambiguous input ahead of a semantically related but invalid distractor?
+
+    \item \textbf{RQ2 (Reading Coverage in Free Generation):} How much do a model's continuations differ from one another, and how well do they cover the annotated readings?
+
+    \item \textbf{RQ3 (Reading-Score Profiles):} How does the balance between the scores of two fixed readings change when LLaMA receives more generated context and when LLaDA receives more visible tokens of those readings?
+\end{enumerate}
+
+Two control analyses help interpret these results. The generation-quality analysis checks whether strong ranking or broad variation coincides with text artifacts, prompt copying, or low predictability under reference language models. The probing analysis uses AMBIENT's NLI labels in a different way: a linear classifier predicts the relation from hidden states at different layers \cite{belinkov2022probing}. Alongside it, a spectral analysis examines how these states change when ambiguous wording is replaced with an explicit reading.
+
+The supplementary comparison turns to instruction following. It uses versions of the models that have received additional training to follow requests and asks them to state two readings explicitly and explain their consequences for the NLI relation.
+
+\subsection{Contribution of the Thesis} \label{subsec:contributions}
+Building on AMBIENT's published ranking test \cite{liu2023ambient}, this thesis introduces two minimum-target-coverage measures for freely generated continuations. They summarize the coverage of the least-covered annotated reading and reveal when a varied output pool still leaves an interpretation poorly represented. Together with the ranking test and reading-score profiles, these measures show how the comparison between the same two base models changes with the behavior being assessed.
+
+The accompanying repository contains the code, prompt templates, and saved outputs. The appendix documents the available artifacts and procedures for reproduction.
+
+\pagebreak[3]
+\subsection{Structure of the Thesis} \label{subsec:structure}
+Section~\ref{sec:background} develops the linguistic and modeling background and relates the thesis to earlier work. Section~\ref{sec:methodology} describes the dataset, models, and experiments; implementation details and reproduction commands are collected in the appendix. Section~\ref{sec:results} presents the findings, and Section~\ref{sec:discussion} interprets their differences and discusses possible explanations and limitations. Section~\ref{sec:conclusion} summarizes the answers to the research questions and outlines directions for future work.

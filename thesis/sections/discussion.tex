@@ -1,0 +1,74 @@
+\section{Discussion} \label{sec:discussion}
+
+Ranking supplied readings, examining free continuations, and following reading scores as context develops do not produce the same comparison between LLaMA and LLaDA. This chapter explains how the information given to the models and the behavior measured in each experiment lead to these different results. It then considers what they imply for ambiguity evaluation, how the generation process may contribute, and where the evidence remains limited.
+
+\subsection{Why the Model Comparison Changes Across Experiments}
+
+Three choices help explain the differences between the experiments: when the gold readings enter the evaluation, which property of the outputs is measured, and which targets are compared. The first is when the readings are provided. In the ranking experiment, explicit readings guide the generation of the continuations used in the test. In free continuation, the model receives the ambiguous sentence alone; the readings enter only when its outputs are evaluated. Ranking asks whether replacing each candidate prompt with the ambiguous sentence raises the loss less for continuations generated from every gold reading than for continuations generated from the distractor. Free continuation instead asks whether the model produces evidence for a reading without seeing it first. Success on the first task does not guarantee success on the second.
+
+Even within the ranking experiment, the sampling budget affects the comparison. LLaMA ranks more accurately with the original counts, but repeatedly reducing its pools to the 10 continuations per candidate used for LLaDA brings its mean accuracy to the same rounded value as the best observed LLaDA setting. The original ordering is therefore sensitive to how many continuations represent each candidate.
+
+The ranking score must also be separated from the quality of the generated text. Settings with frequent artifacts and high reference-model perplexity can still rank well because the criterion measures a relative loss increase, not the usefulness of the continuation. A setting can distinguish readings from the distractor while producing poor text, which is why artifact rates and perplexity are needed to interpret its ranking accuracy.
+
+Free continuation also shows why the measured property matters. Output dispersion and coverage of the annotated readings are separate observations. LLaMA's continuation embeddings are more dispersed, but that spread can come from different readings, paraphrases, topic drift, or malformed text. Under the prescribed partition, LLaDA has higher silhouette scores and greater NLI support for the least-covered reading. The same contrast appears when one reading is already explicit in the prompt.
+
+The target pair itself also matters. The reading-score profiles follow how the relative scores of two fixed targets change as the available context grows. LLaDA ends with higher mean entropy when both targets are gold readings, but the point estimate reverses when a distractor replaces one of them, with an interval that includes zero. Pairing a gold reading with one from another item gives LLaDA the higher endpoint again.
+
+The probing analysis helps interpret these output-level findings. Its accuracy curves also cross over on unambiguous NLI pairs, so LLaDA's later-layer advantage is part of a broader pattern in how accurately a linear probe can predict NLI labels. This result does not explain the coverage difference, but it shows that the layerwise crossover is not specific to ambiguous examples.
+
+Finally, the supplementary explanation task evaluates different checkpoints under a different request. It uses instruction-tuned variants and explicitly asks them to describe the alternatives, rather than eliciting ordinary continuations from base models. The judge's preference for LLaMA's explanations can therefore coexist with LLaDA's higher base-model coverage: instruction following and unaided continuation are different tasks.
+
+\subsection{Consequences for Ambiguity Evaluation}
+
+The findings suggest a practical order for designing ambiguity evaluations. The first step is to state what the model should do: rank supplied interpretations, express alternatives in free text, maintain balanced scores, explain the ambiguity, or ask for clarification. The next step is to choose a measure that observes that behavior directly and add controls for other factors that could produce the same numerical pattern.
+
+For reading ranking, this means matching the number of continuations and reporting how the reconstruction score changes with the number \(K\) of sampled masking patterns. Artifact rates and reference-model perplexity should accompany accuracy so that a high ranking score is not mistaken for evidence of useful generation. These checks reveal whether a ranking difference changes with continuation sampling or reconstruction budget, and whether high accuracy coexists with poor text.
+
+Evaluating free continuations requires a different combination of measurements. MCD shows how widely the outputs spread in embedding space, whereas MTC-NLI asks whether every annotated reading receives some direct support. The model with more dispersed outputs here is not the one with greater support for its least-covered reading. Reporting both measures makes this distinction visible, and selected outputs such as those in Table~\ref{tab:task3_qualitative_examples} help the reader assess the automatic assignments.
+
+For reading-score profiles, AUC alone hides when a change occurs and where the profile ends. Individual endpoints and maxima should therefore accompany the area summary. The item-level values are also needed because an average curve can smooth out peaks that occur at different points for different examples.
+
+The same principle applies when the desired response goes beyond the tasks studied here. A model may be expected to continue under a likely reading, list several interpretations, or ask a useful clarification question. Each behavior requires a corresponding test; performance on prompted explanation, for example, does not establish what the model will express in an ordinary continuation.
+
+\subsection{Possible Role of the Generation Process}
+
+The different continuation patterns raise the question of whether the generation process contributes to them. As Figure~\ref{fig:generation_mechanisms} illustrates, the two models differ both in the context available to a prediction and in the order in which tokens become fixed. LLaMA writes from left to right, so each new token depends on the preceding text. LLaDA can use visible tokens on either side of a masked position and reveal positions in a confidence-dependent order \cite{nie2025llada}. A word revealed on the right could therefore favor a reading before the text to its left has been completed. Such context could help maintain a consistent interpretation within a continuation.
+
+The controlled generation experiments by Zhang et al., reviewed in Chapter~\ref{sec:background}, provide a useful comparison \cite{zhang2026differences}. They associate greater semantic diversity with bidirectional context, while confidence-based decoding reduces \(n\)-gram entropy, a measure of variation in short token sequences. Their diffusion outputs show greater semantic diversity, whereas LLaDA's continuations here have lower embedding-space dispersion. This contrast suggests that semantic diversity cannot be inferred from the generation paradigm alone: the two studies also differ in their models, prompts, and measurements.
+
+An ambiguity-specific test of these mechanisms would vary context visibility and token reveal order separately while keeping the remaining conditions as stable as possible. The experiments in this thesis compare the pretrained checkpoints together with their respective generation procedures, so the mechanisms and several training choices vary jointly.
+
+The score profiles should be interpreted in light of their different procedures. The LLaDA scorer receives visible parts of a known target, while the LLaMA scorer receives context generated by the model. An experiment that directly follows generation would instead track which reading is supported as tokens become fixed in the emerging output.
+
+\subsection{Limitations} \label{sec:limitations}
+
+The evidence comes from one benchmark, two base-model checkpoints, model-specific scoring procedures, automatic evaluators, and the available historical records. This limits how broadly the results can be generalized, and several comparisons still require further validation.
+
+\paragraph{Benchmark and model coverage}
+Using AMBIENT throughout provides a common benchmark and annotation scheme, while each experiment selects the sentences and readings it requires. Its examples are unevenly distributed across lexical, syntactic, scope, referential, and pragmatic ambiguity. The main comparison covers one base-model checkpoint from each generation paradigm: \llamabasefull{} for AR generation and \lladabasefull{} for masked diffusion. Their similar parameter counts make them a useful pair, but one checkpoint per paradigm cannot establish a general property of either paradigm. Instruction-tuned variants appear only in the explanation task. Additional model families, datasets, and scales are needed to determine which patterns recur beyond these particular choices.
+
+\paragraph{Reading-ranking comparison}
+The original ranking runs use 100 LLaMA and 10 LLaDA continuations per candidate. Subsampling the stored LLaMA continuations matches the continuation count, while the runs still retain different sets of evaluable items (Section~\ref{subsec:study1_results}). In addition, the best observed LLaDA setting was selected and evaluated on the same AMBIENT data. Its reported accuracy may benefit from that selection. A separate set for choosing the configuration would be needed before evaluating the selected setting on held-out items.
+
+The scoring rules also differ. LLaMA provides exact conditional NLL under its autoregressive factorization, while LLaDA uses a Monte Carlo reconstruction estimate. Comparing loss changes within each model avoids equating their absolute scores, but LLaDA's ranking still depends on the sampled masks. The \(K\)-sweep measures sensitivity to the number of sampled masks; potential systematic estimation error remains untested, and reconstruction loss remains distinct from sequence negative log-likelihood.
+
+\paragraph{Reading-score profiles}
+The two profile procedures supply different kinds of context: generated text for LLaMA and visible target tokens for LLaDA. They also use different loss scales. Applying a softmax expresses the two losses as weights that sum to one within each model, but does not make those weights calibrated probabilities on a common scale. The paired bootstrap describes variation across AMBIENT items in the numerical differences. It cannot establish that an entropy difference represents a corresponding difference in uncertainty between the models.
+
+The LLaDA profiles use \(K=128\) reconstruction samples at every mask ratio. Their stability has not been checked in a dedicated convergence sweep; the ranking sweep uses a different masking schedule and does not test the subsequent softmax and entropy calculations. The Collapse Rate also depends on the chosen endpoint cutoff. The analysis uses \(H<0.05\) without a threshold-sensitivity sweep. Reporting continuous endpoint entropy and the curves alongside this count shows what the cutoff summarizes, but leaves both calibration and threshold sensitivity to be tested.
+
+\paragraph{Automatic evaluation and prompting}
+The coverage measurements rely on sentence encoders and NLI classifiers, which may favor particular wording or styles. Perplexity from two AR reference models describes how predictable the text is, providing only an indirect indication of fluency. Alternative evaluators and thresholds preserve the broad patterns, while human judgments of reading support, topicality, and fluency remain to be collected. This matters for examples such as the phone continuation in Table~\ref{tab:task3_qualitative_examples}, where a plausible next action is counted as support for a more specific reading.
+
+The explanation experiment uses an LLM judge from the LLaMA family. Hiding model identities and randomizing response order reduce direct identity and position cues, but family or stylistic affinity may still influence the 501-to-42 result \cite{zheng2023judging}. The generation prompt supplies a worked example and a response prefix, and asks for two interpretations of the premise throughout. For the 141 items marked ambiguous only in the hypothesis, it therefore asks about a different sentence from the one carrying the annotated ambiguity (Section~\ref{subsec:task6}). The aggregate preference describes responses to this fixed instruction across both kinds of item.
+
+\paragraph{Probing and clustering}
+The probes predict entailment or contradiction from one selected hidden-state position per model. Their accuracy measures how well a linear classifier can extract that label; it does not establish that the language model uses the information when generating text \cite{hewitt2019designing,belinkov2022probing}. The crossover in the unambiguous controls also shows that the layerwise pattern extends beyond ambiguity. In the coverage experiment, the number of \(k\)-means clusters is fixed to the number of gold readings. Silhouette describes separation under that choice, while correspondence between clusters and readings needs to be checked separately.
+
+\paragraph{Reproducibility}
+Archived continuations and scores allow the primary analyses to be repeated without rerunning generation. The supplementary explanation responses are also stored, but the historical judging run retains only its aggregate console counts. Individual judge decisions therefore cannot be audited from that record.
+
+For regeneration, some historical files omit exact GPU models and immutable Hugging Face revision hashes. Fixed seeds alone do not ensure identical outputs across different model files, CUDA kernels, hardware, libraries, or quantization settings. Appendix~\ref{app:repository_reference} documents the implementation and archived records, and Appendix~\ref{app:commands} gives representative commands.
+
+\paragraph{Ethical and resource considerations}
+The experiments use an existing public benchmark and generated model outputs rather than collecting new participant data. Some outputs contain offensive or otherwise undesirable text; quoted examples are included only where they clarify model behavior. Stored generations are reused where possible, although hardware-level energy consumption was not recorded consistently enough for a complete estimate.

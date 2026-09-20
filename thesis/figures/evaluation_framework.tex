@@ -1,0 +1,49 @@
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        font=\scriptsize,
+        >=Latex,
+        node distance=0.40cm and 0.45cm,
+        box/.style={
+            draw,
+            rounded corners=2pt,
+            align=center,
+            inner sep=3pt
+        },
+        shared/.style={box, fill=black!6, text width=0.80\textwidth},
+        primary/.style={box, fill=tab_blue!10, text width=0.245\textwidth, minimum height=1.18cm},
+        control/.style={box, fill=tab_orange!12, text width=0.245\textwidth, minimum height=1.02cm},
+        secondary/.style={box, fill=tab_green!10, text width=0.245\textwidth, minimum height=1.02cm},
+        arrow/.style={->, thick}
+    ]
+        \node[shared] (data) {\textbf{AMBIENT examples}\\ambiguous sentence, gold readings, NLI labels, and fixed distractor};
+        \node[shared, below=of data] (pipeline) {\textbf{Shared evaluation pipeline}\\shared prompts, output processing, metadata, seeds, and aggregation; model-specific generation and scoring};
+
+        \node[primary, below=0.45cm of pipeline] (s3)
+            {\textbf{Free-continuation coverage}\\fix the ambiguous prompt; compare sampled outputs with the readings};
+        \node[primary, left=0.45cm of s3] (s1)
+            {\textbf{Reading ranking}\\vary the source candidate; rescore under the ambiguous input};
+        \node[primary, right=0.45cm of s3] (s5)
+            {\textbf{Reading-score profiles}\\fix two readings; vary the AR prefix or diffusion mask ratio};
+
+        \node[control, below=0.45cm of s1] (s2)
+            {\textbf{Generation-quality control}\\perplexity, dispersion, copying, and artifacts};
+        \node[control, below=0.45cm of s3] (s4)
+            {\textbf{Probing controls}\\linear probes and token-state geometry};
+        \node[secondary, below=0.45cm of s5] (s6)
+            {\textbf{Prompted ambiguity}\\\textbf{explanation}\\instruction-following comparison};
+
+        \node[shared, below=0.38cm of s4] (robust)
+            {\textbf{Robustness checks}\\matched continuation counts, alternative scorers and NLI classifiers, NLI and artifact-filter thresholds, and control conditions};
+
+        \draw[arrow] (data) -- (pipeline);
+        \draw[arrow] (pipeline) -- (s1);
+        \draw[arrow] (pipeline) -- node[midway, fill=white, inner sep=1pt,
+            font=\scriptsize] {primary analyses} (s3);
+        \draw[arrow] (pipeline) -- (s5);
+        \draw[arrow] (s1) -- node[midway, fill=white, inner sep=1pt,
+            font=\scriptsize] {same pools} (s2);
+    \end{tikzpicture}
+    \caption{Evaluation design. Each blue box states what is fixed and what changes in a primary experiment. Orange boxes are controls, and the green box is supplementary. The generation-quality control reuses the ranking pools; robustness checks apply across the suite.}
+    \label{fig:evaluation_framework}
+\end{figure}

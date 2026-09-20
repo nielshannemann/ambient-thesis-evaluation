@@ -1,0 +1,6 @@
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=0.9\textwidth, keepaspectratio]{graphics/diffusion_architecture}
+    \caption{\textit{Discrete Text Diffusion and Deferred Resolution.} Unlike autoregressive models, diffusion models do not generate text strictly sequentially. Instead, they begin with a fully masked sequence and iteratively reveal words over multiple denoising steps. In this simplified example, the model receives the observed context $x_{obs}$: ``The editor did not find many mistakes in the paper,'' and has already denoised some of the generated tokens $x_{gen}$. By processing the sequence with bidirectional attention, newly unmasked words later in the continuation (e.g., ``full'' and ``them'') can help determine earlier \texttt{[MASK]} positions. This global conditioning motivates testing whether measured semantic commitment appears differently under masked diffusion generation.}
+    \label{fig:diffusion_architecture}
+\end{figure}

@@ -1,0 +1,6 @@
+\begin{figure}[htbp]
+    \centering
+    \includesvg[width=0.9\textwidth, keepaspectratio]{graphics/autoregressive_bottleneck}
+    \caption{\textit{Autoregressive Early Commitment.} In this simplified example, the model receives the context $x_{<t}$: ``The editor did not find many mistakes in the paper.'' Based on this context, a continuation such as ``because'' can steer the generation toward the interpretation that the text was highly accurate. Once such a token is generated, subsequent predictions are conditioned on that developing continuation, which may reduce the likelihood that an alternative reading is maintained in the realized output. The figure illustrates the working hypothesis of \textit{early commitment} used in this thesis.}
+    \label{fig:autoregressive_bottleneck}
+\end{figure}

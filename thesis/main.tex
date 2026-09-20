@@ -1,0 +1,115 @@
+\documentclass[paper=a4, % paper dimensions
+                fontsize=11pt, % size of font
+                %headsepline, % separate header with a solid line
+                %footsepline, % separate footer with a solid line
+                %draft, % draft mode
+                %parskip=full.
+                numbers=noenddot
+]{scrartcl}
+
+% The supplied university logo uses PDF 1.6.
+\pdfminorversion=6
+
+% page setup
+\usepackage[a4paper]{geometry}
+\geometry{top=1.5cm, left=1.5cm, right=1.5cm, bottom=1.5cm, footskip=1cm} % 2cm | 1.5cm
+
+% use Linux Libertine (serif)
+\usepackage{libertine}
+\usepackage{libertinust1math}
+
+% character encoding
+\usepackage[T2A,T1]{fontenc}
+
+% umlauts and special characters
+\usepackage[utf8]{inputenc}
+
+% hyphenation
+\usepackage[russian, ngerman, USenglish]{babel}
+
+\usepackage{setspace}
+%\setstretch{1.25}  % just while writing as it's easier to read
+
+\usepackage{graphicx} % Required for inserting images
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc}
+
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{soul}
+\setul{}{1.5pt}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{svg}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\usepackage{listings}
+\lstset{
+  inputencoding=utf8,
+  extendedchars=true,
+  basicstyle=\small\ttfamily,
+  breaklines=true,
+  columns=flexible,
+  commentstyle=\itshape\color{gray},
+  frame=single,
+  postbreak=\mbox{},
+  xleftmargin=0pt,        % no left indentation
+  belowskip=0pt,          % no space after the last line
+  showstringspaces=false  % do not show extra spaces
+}
+
+\usepackage[babel, german=quotes]{csquotes}
+\usepackage[style=numeric, backend=biber, sorting=none, sortcites=true, natbib=true, maxcitenames=2, maxbibnames=99]{biblatex}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Evaluating Linguistic Ambiguity in Autoregressive and Masked Diffusion Language Models},
+  pdfauthor={Niels Hannemann},
+  pdfsubject={Master's Thesis}
+}
+\usepackage[capitalise]{cleveref}
+
+\input{custom}
+\input{mpl_colors}
+\input{bib_settings}
+
+\graphicspath{{graphics/}{figures/}}
+
+\addbibresource{bibliography/bibliography.bib}
+
+\begin{document}
+
+\input{sections/titlepage}
+
+\input{sections/abstract}
+\newpage
+
+\tableofcontents
+\newpage
+
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/methodology}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\begin{sloppypar}
+\printbibliography
+\end{sloppypar}
+
+\newpage
+\appendix
+\input{sections/appendix}
+
+\clearpage
+\input{sections/declaration}
+
+\end{document}

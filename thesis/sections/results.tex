@@ -1,0 +1,240 @@
+\section{Results} \label{sec:results}
+
+The three primary experiments do not produce the same ordering of LLaMA and LLaDA. This chapter reports the ranking, free-continuation, and reading-score results together with the controls needed to interpret them. A final, supplementary comparison examines explicitly prompted explanations. Unless instruction-tuned models are specified, \emph{LLaMA} and \emph{LLaDA} refer to the two base models evaluated in the main experiments (Table~\ref{tab:model_roles}).
+
+Table~\ref{tab:results_roadmap} summarizes the findings before the individual sections examine them in detail.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+        \toprule
+        Experiment & Role & Main result & Qualification \\
+        \midrule
+        Reading ranking & Primary & LLaMA leads with the original counts; subsampling to ten per candidate gives the same rounded mean accuracy as the best observed LLaDA setting. & The comparison matches continuation counts, while the numbers of evaluable items still differ. \\
+        Generation quality & Supporting & Ranking accuracy can be high for settings with frequent artifacts and high reference-model perplexity. & These automatic measurements describe several aspects of the text, not human judgments of quality. \\
+        Free-continuation coverage & Primary & LLaMA's outputs are more dispersed. LLaDA has higher silhouette scores and more NLI support for its least-covered reading. & K-means uses the gold-reading count. Results for disambiguated prompts are similar. \\
+        Probing experiments & Supporting & Probe accuracy crosses over by depth, with higher LLaDA accuracy in later layers. & The crossover also occurs on unambiguous controls. \\
+        Reading-score profiles & Primary & Fewer LLaDA profiles end below the fixed entropy cutoff when two gold readings are compared. & The loss scales differ, and LLaDA is scored at fixed mask ratios rather than along a generated trajectory. \\
+        Prompted explanation & Supplementary & The instruction-tuned LLaMA model is preferred in 501 of 543 comparisons. & The prompt supplies a worked example and response prefix; the judge belongs to the LLaMA family. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Overview of the results and the main qualifications for interpreting each comparison.}
+    \label{tab:results_roadmap}
+\end{table}
+
+\subsection{Ranking Readings Against a Distractor} \label{subsec:study1_results}
+The ranking experiment asks whether every valid reading ranks ahead of the distractor. As defined in Section~\ref{subsec:study1}, this ranking compares how much a continuation's loss changes when its original prompt is replaced by the ambiguous sentence. The main result uses length-normalized scores after artifact filtering. The original runs use 100 continuations per candidate for LLaMA and ten for each LLaDA generation setting.
+
+With these counts, strict accuracy is 0.7606 for LLaMA and 0.7040 for the best observed LLaDA setting, a gap of 5.66 percentage points. The LLaDA setting uses \(T=2\) reverse updates and \(K=256\) reconstruction samples and was selected from the sweep on the evaluation data. After filtering and checks for complete candidate scores, the estimates use 543 evaluable AMBIENT items for LLaMA and 527 for LLaDA.
+
+Within both models, replacing a gold-reading prompt with the ambiguous sentence causes a smaller loss increase on average than replacing the distractor prompt. The normalized mean gaps for readings and distractors are 0.0354 and 0.1665 for the best observed LLaDA setting, and 0.1278 and 0.3054 for LLaMA. Without length normalization or artifact filtering, ranking accuracy also favors LLaMA (0.7790 vs.\ 0.7440).
+
+LLaDA's smaller continuation pools kept the full parameter sweep computationally manageable. Since each candidate score averages losses over sampled text, the different pool sizes may affect the comparison. The following control examines how much the result changes when LLaMA also contributes only ten continuations per candidate.
+
+In each of 1,000 repetitions, 10 outputs are drawn without replacement from every LLaMA candidate pool and used to recalculate ranking accuracy. The resulting mean is 0.704, and the central 95\% of these subsampling results lie in [0.676, 0.729]. The best observed LLaDA setting also rounds to 0.704, with an item-bootstrap interval of [0.664, 0.744]. The intervals describe different sources of variation: which continuations are drawn for LLaMA, and which benchmark items are resampled for LLaDA. The comparison matches continuation counts, while retaining the different evaluable item sets. The coinciding rounded estimates therefore do not establish model equivalence.
+
+LLaDA's sweep also separates changes in scoring from changes in the generated text. In Figure~\ref{fig:study1_mc_sensitivity}, moving along a line increases the number of masking patterns \(K\) used to score the same continuations. Comparing lines changes the number of reverse updates \(T\) used to generate them. Accuracy is particularly sensitive to \(K\): across the tested generation settings, it ranges from 0.368 to 0.433 at \(K=2\), but from 0.591 to 0.704 at \(K=256\). The reported ranking thus depends strongly on the reconstruction-sampling budget.
+
+\input{figures/study1_mc_sensitivity}
+
+Increasing the generation budget \(T\) changes the text as well as its ranking. The mean artifact rate across candidate pools peaks at 41.2\% at \(T=4\), then falls to about 6.4\% with 32 or more updates.
+
+This reduction in artifacts is not accompanied by higher ranking accuracy. With scoring fixed at \(K=256\), strict accuracy is 0.704 for \(T=2\), 0.698 for \(T=8\), and 0.591 for \(T=128\). Allowing more reverse updates therefore produces fewer artifacts without improving the reading--distractor ranking in these runs.
+
+Appendix Tables~\ref{tab:app-task1-ci-matched} and~\ref{tab:app-task1-k-filter} give the full uncertainty and sensitivity results. Alongside the effects of continuation count and scoring budget, one finding needs closer examination: the highest-ranking LLaDA setting still produces many artifacts. The next section examines the text behind these scores.
+
+\subsection{Generation Quality and Ranking Reliability} \label{subsec:task2_results}
+The quality analysis asks how ranking accuracy relates to observable properties of the generated text. It measures the spread, reference-model predictability, and prompt overlap of unflagged continuations from the gold readings, alongside the artifact rates from the ranking runs. Across both models, some settings rank well despite frequent artifacts and unusually high perplexity.
+
+Table~\ref{tab:task2_quality_summary} places ranking accuracy beside the four measurements defined in Section~\ref{subsec:task2}. Larger MCD means more dispersed continuation embeddings, while LexO measures shared vocabulary with the prompt. Higher perplexity indicates token sequences that are less predictable for the reference model. Here, unusually high values provide an additional check on the generated text; predictability alone is not a measure of fluency.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        Configuration & Rank acc. & Artifacts & MCD & Median PPL & LexO \\
+        \midrule
+        LLaMA, temp. 1.0 & 0.761 & 2.5\% & 0.792 & 48.9 & 10.5\% \\
+        LLaMA, temp. 2.0 & 0.847 & 49.4\% & 0.822 & 108{,}848.7 & 0.5\% \\
+        LLaDA, \(T=2\) & 0.704 & 20.5\% & 0.769 & 1{,}368.4 & 12.2\% \\
+        LLaDA, \(T=4\) & 0.660 & 41.2\% & 0.806 & 7{,}049.2 & 6.2\% \\
+        LLaDA, \(T=16\) & 0.676 & 8.4\% & 0.741 & 162.1 & 18.3\% \\
+        LLaDA, \(T=64\) & 0.617 & 6.4\% & 0.616 & 24.0 & 27.6\% \\
+        \bottomrule
+    \end{tabular}
+    \caption{Selected ranking and generation-quality results. Ranking accuracy is strict, length-normalized, and artifact-filtered; LLaDA uses \(K=256\). Artifact rates average all candidate pools before filtering, including distractors. MCD, perplexity, and LexO use unflagged gold-reading continuations; the perplexity reference is LLaMA.}
+    \label{tab:task2_quality_summary}
+\end{table}
+
+For LLaDA, the highest-ranking setting produces frequent artifacts and continuations that the reference model finds difficult to predict. At \(T=2\), strict ranking accuracy is 0.704, but the average artifact rate across candidate pools is 20.5\% and median perplexity is 1,368.4 among the unflagged gold-reading continuations. At \(T=4\), the artifact rate rises to 41.2\% and median perplexity to 7,049.2. MCD is also highest in the sweep at 0.806, while lexical overlap falls to 6.2\%. The apparent spread at these small update budgets thus accompanies frequent surface failures and low predictability even after flagged outputs have been removed.
+
+With more reverse updates, the outputs contain fewer artifacts and are easier for the reference model to predict. At \(T=64\), median perplexity is 24.0. Their embeddings are also less dispersed (MCD 0.616), and they share more vocabulary with the prompt (LexO 27.6\%). Ranking accuracy alone does not reveal this change in the kind of text being evaluated.
+
+The clearest conflict appears in the LLaMA temperature comparison. Raising temperature from 1.0 to 2.0 makes lower-probability tokens easier to sample and produces the highest ranking accuracy in Table~\ref{tab:task2_quality_summary}: 0.847 instead of 0.761. Raw, unfiltered accuracy likewise rises from 0.779 to 0.884. At the same time, the average artifact rate rises from 2.5\% to 49.4\%, approaching one half in the setting with the strongest ranking result.
+
+Even the unflagged continuations become far less predictable at higher temperature. Median perplexity rises from 48.9 to 108,848.7 under the fixed LLaMA reference model and from 47.1 to 10,163.5 under Pythia. Pythia provides an independent reference because the primary perplexity model is also one of the generators under evaluation. Although their absolute scores differ, both reference models identify LLaMA at high temperature and LLaDA with few reverse updates as the least predictable settings. Appendix Table~\ref{tab:app-task2-reference-ppl} reports the full comparison.
+
+The numerical winner of a ranking sweep can therefore be a substantially degraded generation setting. Ranking accuracy alone neither exposes these failures nor shows whether varied continuations express different readings, paraphrase the same reading, or leave the topic altogether. The next experiment compares the outputs directly with AMBIENT's annotations.
+
+\subsection{Reading Coverage in Free Continuations} \label{subsec:task3_results}
+The free-continuation experiment asks which annotated readings appear in the generated text, especially those that receive the least support. For each of the 543 AMBIENT items, each model produces 100 continuations of the ambiguous sentence and 100 of a control prompt that states one reading explicitly.
+
+These new pools retain all non-empty outputs, whereas the preceding quality analysis used filtered continuations of the explicit readings from the ranking experiment. In the free-continuation comparison, LLaMA's outputs are more dispersed in embedding space, while LLaDA receives more NLI support for the least-covered reading.
+
+Table~\ref{tab:task3_primary_results} brings together the four measurements introduced in Section~\ref{subsec:task3}. MCD and silhouette describe the spread and clustering of the outputs; MTC-Cos and MTC-NLI compare them with the gold readings.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}llrrrr@{}}
+        \toprule
+        Model & Prompt & MCD & Silhouette & MTC-Cos & MTC-NLI \\
+        \midrule
+        LLaMA & Ambiguous & 0.823 & 0.140 & 33.3\% & 2.2\% \\
+        LLaMA & Disambiguated & 0.822 & 0.144 & 33.1\% & 2.1\% \\
+        LLaDA & Ambiguous & 0.645 & 0.273 & 30.3\% & 9.7\% \\
+        LLaDA & Disambiguated & 0.641 & 0.253 & 28.8\% & 9.5\% \\
+        \bottomrule
+    \end{tabular}
+    \caption{Free-continuation coverage results, macro-averaged over 543 pools per prompt condition. All non-empty continuations are retained, including flagged outputs and duplicates. MTC-NLI uses the RoBERTa argmax entailment criterion.}
+    \label{tab:task3_primary_results}
+\end{table}
+
+LLaMA's larger MCD means that its continuations are farther apart in embedding space. LLaDA instead has the higher silhouette score: its clusters are better separated when the number of clusters is fixed to the number of gold readings. These two results describe the geometry of the outputs. To find out whether the clusters or the greater spread reflect different readings, the outputs must also be compared with the annotations.
+
+MTC-Cos makes this comparison by assigning every continuation to the reading with the nearest embedding. It slightly favors LLaMA, although forced assignment means that even an off-topic output contributes to a reading's share. MTC-NLI counts a continuation only when the NLI classifier judges that it entails a reading. For each item, the smallest of these support shares is taken; averaging it across items gives 9.7\% for LLaDA's ambiguous-prompt condition and 2.2\% for LLaMA. Greater spread and greater NLI-based coverage thus favor different models.
+
+Concrete outputs show what the NLI-based count includes. Table~\ref{tab:task3_qualitative_examples} contains two cases in which the classifier assigns support to a LLaDA continuation and one in which it assigns support to LLaMA instead. These selected examples illustrate the classifier's decisions rather than estimate its accuracy.
+
+\FloatBarrier
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\bfseries}p{0.14\textwidth}>{\raggedright\arraybackslash}X@{}}
+        \toprule
+        Field & Example \\
+        \midrule
+        Prompt & I realized that I had left my phone at home. \\
+        Readings & R1: I had the realization that I had left my phone at home. R2: I was aware that I had left my phone at home. \\
+        LLaMA & ``52 shares and 52 comments Posted in General on April 21, 2019 \ldots'' (neither) \\
+        LLaDA & ``So I went back home and got my phone.'' (R1) \\
+        \midrule
+        Prompt & A recent study found that people who regularly eat fish are less likely to develop Alzheimer's disease. \\
+        Readings & R1: A recent study concluded that people who regularly eat fish are less likely to develop Alzheimer's disease. R2: A recent study discovered that people who regularly eat fish are less likely to develop Alzheimer's disease. \\
+        LLaMA & ``This research comes to pass and is substantiated by others \ldots'' (neither) \\
+        LLaDA & ``The study concluded that eating at least 6 ounces of fish per week reduced the risk \ldots'' (both) \\
+        \midrule
+        Prompt & If an employee is fired for cause, the employer is not required to give the employee a severance package. \\
+        Readings & R1: If an employee is fired for a cause, the employer is not required to give severance; otherwise, the employer is required to do so. R2: At least in the case where an employee is fired for cause, severance is not required. \\
+        LLaMA & ``In fact, the law bars severance pay for cause.'' (R2) \\
+        LLaDA & ``False: If an employee is fired for cause, the employer is required \ldots'' (neither) \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Selected outputs and their automatic coverage labels. R1 and R2 denote gold readings; the parenthetical labels are the NLI classifier's decisions.}
+    \label{tab:task3_qualitative_examples}
+\end{table}
+
+In the phone example, LLaDA supplies a plausible next action, whereas LLaMA produces web-page metadata. The classifier counts LLaDA's sentence for R1, even though going home to collect a phone does not explicitly state the preceding realization. In the fish-study example, it counts one continuation for both closely related readings. The severance example reverses the model ordering: LLaMA is assigned to R2, while LLaDA contradicts the prompt and is assigned to neither. Together, these cases show what the classifier counts as support and why the assignments still need human validation.
+
+The control prompts ask whether a similar pattern appears when one reading is already explicit in the input. Giving the model this reading instead of the ambiguous sentence changes MTC-NLI only slightly: from 9.7\% to 9.5\% for LLaDA and from 2.2\% to 2.1\% for LLaMA. The embedding measurements also change little (Table~\ref{tab:task3_primary_results}). The contrast between the models is therefore also present when the prompt has already been disambiguated.
+
+Lowering temperature and restricting the available token choices raises MTC-NLI for both models without changing their ordering. Across the ambiguous and disambiguated prompt conditions, MTC-NLI ranges from 4.7\% to 4.8\% for LLaMA and from 16.2\% to 16.6\% for LLaDA. The broader LLaMA dispersion also remains. Checks with alternative embedding and NLI models and stricter entailment thresholds preserve the same ordering; Appendix Tables~\ref{tab:app-task3-mpnet}, \ref{tab:app-task3-nli}, and~\ref{tab:app-task3-sampling} give the individual results.
+
+Replacing the prompt's trailing space with an opening quotation mark increases LLaMA's dispersion and lowers its silhouette score, with smaller changes for LLaDA. Under this quote-suffix format, MTC-NLI ranges from 1.5\% to 1.7\% for LLaMA and from 11.6\% to 12.7\% for LLaDA across the ambiguous and disambiguated prompts. LLaDA's higher NLI-based coverage therefore persists under both formats. Appendix Table~\ref{tab:app-task3-prompt-format} places them side by side.
+
+The main contrast survives the tested changes to sampling, prompt format, and evaluation models: LLaMA's outputs are more dispersed, while LLaDA has higher NLI-based coverage. Because the same contrast appears after the prompts are disambiguated, it may reflect broader differences between the models' continuations rather than a response to ambiguity itself.
+
+\subsection{Supporting Probing Experiments} \label{subsec:task4_results}
+The probing experiments examine how well a linear classifier can predict entailment or contradiction from each model's hidden states. Comparing layers shows where this label information is easiest to extract; unambiguous controls test whether the pattern depends on the presence of ambiguity. The accuracy curves cross over with depth: LLaMA performs better in the middle layers and LLaDA in the later layers.
+
+The first comparison asks how the layerwise prediction pattern changes when one or both sentences are disambiguated. In the single-side condition, either the premise or the hypothesis is replaced by its gold reading; the fully disambiguated condition uses the complete gold pair. In the boss's-daughter example from Table~\ref{tab:task4_construction_example}, replacing only the premise leaves the hypothesis ambiguous. The complete pair also adds ``in part'' to the hypothesis, making the entailment relation explicit. Both conditions use the labels of the complete gold pairs, as described in Section~\ref{subsec:task4}.
+
+Table~\ref{tab:task4_probe_summary} reports peak held-out accuracy for both conditions and their length-matched unambiguous controls. It also gives the number of pairs and the baseline accuracy obtained by always predicting the majority label, entailment. Figure~\ref{fig:task4_layerwise_accuracy} shows how accuracy develops across layers in the two disambiguated conditions. Each point evaluates a separate linear classifier trained on the hidden states from that layer.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+        \toprule
+        Probe condition & Pairs & Majority & LLaMA peak & LLaDA peak \\
+        \midrule
+        Single-side disambiguated & 688 & 60.76\% & L15: 80.73\% & L32: 87.76\% \\
+        Fully disambiguated & 637 & 62.32\% & L17: 83.83\% & L30: 90.69\% \\
+        Unambiguous, matched to single-side & 360 & 60.00\% & L18: 80.28\% & L29: 87.22\% \\
+        Unambiguous, matched to fully disambiguated & 360 & 60.00\% & L18: 80.83\% & L29: 87.22\% \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Peak held-out probe accuracy in the two ambiguity-derived conditions and their separately length-matched unambiguous controls. L15 denotes layer 15.}
+    \label{tab:task4_probe_summary}
+\end{table}
+
+\input{figures/task4_layerwise_accuracy}
+\par\vspace{0.4\baselineskip}
+
+The curves reveal a pattern that the peak values alone hide. Probe accuracies are similar early in the network, separate in favor of LLaMA through the middle layers, and then reverse in favor of LLaDA. The shift appears in both data conditions: across layers 25--32, LLaDA's accuracy is about ten percentage points higher on average. Appendix Table~\ref{tab:app-task4-layer-summaries} reports the exact differences for the early, middle, and late layer ranges.
+
+Probe entropy describes how evenly each classifier divides its probability between entailment and contradiction. It is lower for LLaMA probes in the middle layers and for LLaDA probes in the later layers, broadly following the accuracy crossover. In these parts of the curves, higher accuracy accompanies more decisive predictions. The entropy minima and their layers are also listed in Appendix Table~\ref{tab:app-task4-layer-summaries}.
+
+The unambiguous controls reproduce the broad crossover, with peak accuracies close to those of the disambiguated inputs (Table~\ref{tab:task4_probe_summary}). LLaDA's later-layer advantage thus also appears when the inputs were never marked ambiguous.
+
+The adapted VNE analysis examines whether disambiguating a sentence also changes how concentrated its token-state spectrum is. Unlike the probes, which use one selected hidden-state vector, it includes the states at all non-padding positions in the sentence. Comparisons with distractors and readings from other items test whether similar changes accompany other kinds of text replacement. Table~\ref{tab:task4_vne_summary} reports the final-layer difference between the comparison sentence and the ambiguous sentence. All differences are small and negative: the comparison sentences have slightly more concentrated spectra.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Comparison text & LLaMA \(\Delta\)VNE & LLaDA \(\Delta\)VNE \\
+        \midrule
+        Same-item gold disambiguation & $-0.0193$ & $-0.0142$ \\
+        Same-item distractor & $-0.0145$ & $-0.0201$ \\
+        Cross-instance matched reading & $-0.0100$ & $-0.0174$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Final-layer adapted VNE deltas in the main comparison and two negative controls.}
+    \label{tab:task4_vne_summary}
+\end{table}
+
+Replacing the ambiguous sentence with a distractor or a reading from another item also produces a small negative mean VNE change, similar in magnitude to the change after gold disambiguation. Neither internal pattern is therefore unique to the gold-disambiguation conditions: the layerwise accuracy crossover extends to unambiguous NLI pairs, and similar spectral decreases appear after replacements that do not resolve the original ambiguity.
+
+\subsection{Reading-Score Profiles} \label{subsec:results_task5}
+The reading-score experiment asks how the balance between two fixed reading scores changes as more context becomes available. For each of the 543 AMBIENT items, both models score the same two targets at 21 states, using the procedure illustrated by the music-school example in Section~\ref{subsec:task5}. The mean areas under the curves are close, but the profiles differ in where they start, where they end, and the maximum values they reach.
+
+For LLaMA, each successive state adds a generated token to the context before the two targets are rescored. For LLaDA, successive states expose more tokens of the targets themselves, using \(K=128\) reconstruction samples at each mask ratio. The shared horizontal axis in Figure~\ref{fig:task5_semantic_entropy_trajectories} expresses progress through these two procedures: it tracks generated context for LLaMA and visible target text for LLaDA.
+
+The vertical axis shows the mean entropy of the two score-derived weights. Entropy near one means that the weights are similar; entropy near zero means that one reading receives nearly all the weight. A rising mean curve indicates that the weights become more balanced on average.
+
+\input{figures/task5_semantic_entropy_trajectories}
+
+LLaMA's mean curve remains fairly flat, while LLaDA's first falls and then rises above it in the later profile states. Table~\ref{tab:task5_temporal_commitment} summarizes the individual profiles. Mean AUC is 0.2494 for LLaMA and 0.2399 for LLaDA. LLaMA starts higher on average (\(H_0=0.2520\) vs.\ 0.1773), whereas LLaDA ends higher (\(H_{100}=0.3191\) vs.\ 0.2425).
+
+The largest contrast concerns the maximum reached within each item's profile: mean \(H_{\max}\) is 0.8261 for LLaDA and 0.4530 for LLaMA. These are averages of individual maxima, not the peaks of the plotted mean curves. Items can reach their maxima at different states, so averaging their curves can flatten those peaks. The similar AUC values therefore summarize profiles that differ in both their endpoints and their itemwise maxima.
+
+The thesis-defined \emph{Collapse Rate} counts profiles that end with entropy below 0.05, where nearly all score-derived weight falls on one reading. This occurs for 53.22\% of the LLaMA profiles and 38.49\% of the LLaDA profiles. Fewer LLaDA profiles thus end below the chosen cutoff.
+
+A paired bootstrap resamples the same 543 AMBIENT items for both models. The descriptive differences for LLaDA minus LLaMA are \(+0.0766\) for mean endpoint entropy, \(+0.3731\) for mean maximum entropy, and \(-14.73\) percentage points for Collapse Rate. The intervals in Table~\ref{tab:task5_temporal_commitment} quantify sampling variation in these differences; the AUC interval spans zero. The two models still use different loss scales, so neither the entropy differences nor the cutoff counts measure a calibrated difference in uncertainty between the models. Section~\ref{sec:limitations} discusses this constraint.
+
+\input{tables/task5_temporal_commitment}
+
+Changing the target pair helps determine which aspects of the result depend on comparing two gold readings. When a fixed distractor replaces one gold reading, LLaDA still has a higher mean maximum entropy than LLaMA. Within this control condition, however, LLaDA has a lower mean endpoint entropy and more profiles below the collapse threshold than LLaMA. The endpoint difference is \(-0.030\), with a 95\% interval of \([-0.063,+0.003]\): its point estimate reverses the gold-reading ordering, while the interval includes zero.
+
+With a length-matched reading from another item, both models' entropy profiles are lower, especially LLaMA's. LLaDA again ends higher and falls below the threshold less often. Appendix Table~\ref{tab:app-task5-controls} gives both control comparisons. The controls show that the endpoint and cutoff results depend on which targets are compared, while the higher mean maximum for LLaDA appears in all three conditions.
+
+\subsection{Prompted Ambiguity Explanation} \label{subsec:task6_results}
+The final comparison asks whether the instruction-tuned models can explain an ambiguity when explicitly asked to do so. A model may omit an alternative reading from an ordinary continuation yet describe it when asked for the readings and their consequences for the NLI relation.
+
+Both models receive the same prompt, including a worked example and a response prefix, and produce one explanation per AMBIENT item. The instruction asks for interpretations of the premise throughout, including for items marked ambiguous only in the hypothesis (Section~\ref{subsec:task6}). The LLM judge, Meta-Llama-3.1-70B-Instruct, compares the paired responses and chooses which more clearly distinguishes the readings and explains their effect on the relation between premise and hypothesis. Model identities are hidden from the judge, and response positions are randomized.
+
+The judge prefers the instruction-tuned LLaMA model in 501 cases (92.27\%) and the instruction-tuned LLaDA model in 42 (7.73\%), with no recorded ties. These are comparative judgments of the paired responses, rather than counts of independently verified correct explanations.
+
+The archived responses to the music-school item illustrate why naming two alternatives and explaining their consequences are separate requirements. Both models link an attendance interpretation to a true claim. LLaMA also names ``the physical dimension or capacity of the music school.'' LLaDA's first alternative reads ``I don't know if how big the music school is. Then the claim is inconclusive.'' It supplies an NLI outcome without making the building-size interpretation explicit. These excerpts provide a qualitative example of the generated explanations; the historical judge record preserves only aggregate preferences, so no individual verdict is assigned to this pair here.
+
+The preference for the instruction-tuned LLaMA model contrasts with the higher NLI-based coverage of the LLaDA base model in free continuation. Here, each item contributes one response per model, assessed by a judge from the LLaMA family (Section~\ref{sec:limitations}). Chapter~\ref{sec:discussion} considers how the different tasks and evaluation methods lead to these different assessments of the models.

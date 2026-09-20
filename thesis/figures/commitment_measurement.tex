@@ -1,0 +1,55 @@
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        font=\footnotesize,
+        >=Latex,
+        state/.style={
+            draw,
+            rounded corners=2pt,
+            align=center,
+            minimum height=1.05cm,
+            text width=0.20\textwidth,
+            inner sep=4pt
+        },
+        ar/.style={state, fill=tab_blue!9},
+        diffusion/.style={state, fill=tab_orange!11},
+        arrow/.style={->, thick},
+        update/.style={midway, above, fill=white, inner sep=1pt,
+            font=\scriptsize}
+    ]
+        \node[font=\scriptsize\bfseries] at (-4.55,2.70) {$0\%$ relative progress};
+        \node[font=\scriptsize\bfseries] at (0,2.70) {$50\%$ relative progress};
+        \node[font=\scriptsize\bfseries] at (4.55,2.70) {$100\%$ relative progress};
+
+        \node[font=\bfseries, anchor=east, align=right] at (-6.45,1.75)
+            {LLaMA\\context};
+        \node[ar] (ar0) at (-4.55,1.75)
+            {\textbf{State}\\ambiguous prompt only};
+        \node[ar] (ar10) at (0,1.75)
+            {\textbf{State}\\prompt + 10 generated tokens};
+        \node[ar] (ar20) at (4.55,1.75)
+            {\textbf{State}\\prompt + 20 generated tokens};
+        \draw[arrow] (ar0) -- node[update] {+10 tokens} (ar10);
+        \draw[arrow] (ar10) -- node[update] {+10 tokens} (ar20);
+        \node[font=\scriptsize, align=center] at (0,0.93)
+            {At each state: score the two fixed targets $y_a$ and $y_b$.};
+
+        \node[font=\bfseries, anchor=east, align=right] at (-6.45,-0.35)
+            {LLaDA\\scoring input};
+        \node[diffusion] (df0) at (-4.55,-0.35)
+            {\textbf{Scoring input}\\all target tokens masked};
+        \node[diffusion] (df10) at (0,-0.35)
+            {\textbf{Scoring input}\\half the target tokens masked};
+        \node[diffusion] (df20) at (4.55,-0.35)
+            {\textbf{Scoring input}\\one target token masked};
+        \node[font=\scriptsize, align=center] at (0,-1.17)
+            {At each state: reconstruct masked tokens for targets $y_a$ and $y_b$.};
+
+        \node[draw, rounded corners=2pt, fill=black!5, align=center,
+              text width=0.78\textwidth, inner sep=4pt] at (0,-2.02)
+            {For both rows: two losses $\rightarrow$ normalized target weights
+            $\rightarrow$ binary entropy $H_t$.};
+    \end{tikzpicture}
+    \caption{Schematic construction of one reading-score profile at the first, middle, and final states in a sequence of 21 measurements. For LLaMA, the state is the ambiguous prompt followed by $t$ greedily generated tokens. For LLaDA, each state is a separately scored masking condition, ending with one masked target token. Every state yields two target losses and one entropy value.}
+    \label{fig:commitment_measurement}
+\end{figure}

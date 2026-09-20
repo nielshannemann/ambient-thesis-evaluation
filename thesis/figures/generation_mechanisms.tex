@@ -1,0 +1,53 @@
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        font=\small,
+        >=Latex,
+        box/.style={
+            draw,
+            rounded corners=2pt,
+            align=center,
+            minimum height=1.0cm,
+            inner sep=4pt,
+            text width=0.37\textwidth
+        },
+        prompt/.style={box, fill=black!5},
+        state/.style={box, fill=tab_blue!8},
+        diffusion/.style={box, fill=tab_orange!10},
+        arrow/.style={->, thick}
+    ]
+        \node[font=\bfseries] at (-4.15,3.40) {(a) Autoregressive decoding};
+        \node[prompt] (ar-prompt) at (-4.15,2.05)
+            {\textbf{Ambiguous prompt}\\[3pt]
+             \textit{The editor did not find many mistakes in the paper.}};
+        \node[state] (ar-prefix) at (-4.15,0.00)
+            {\textbf{Partial continuation}\\[3pt]
+             \textit{It therefore seemed to contain~\ldots}};
+        \node[state] (ar-output) at (-4.15,-2.05)
+            {\textbf{Completed continuation}\\[3pt]
+             \textit{It therefore seemed to}\\[-1pt]
+             \textit{contain only a few mistakes.}};
+        \draw[arrow] (ar-prompt) -- node[right,font=\scriptsize]{left-to-right sampling} (ar-prefix);
+        \draw[arrow] (ar-prefix) -- node[right,font=\scriptsize]{prefix becomes context} (ar-output);
+
+        \draw[black!35] (0,-2.65) -- (0,3.60);
+
+        \node[font=\bfseries] at (4.15,3.40) {(b) Masked diffusion decoding};
+        \node[prompt] (df-prompt) at (4.15,2.05)
+            {\textbf{Same visible prompt as in (a)}\\[3pt]
+             \textit{followed by a masked continuation}\\[3pt]
+             \texttt{[MASK] [MASK] ... [MASK]}};
+        \node[diffusion] (df-state) at (4.15,0.00)
+            {\textbf{Partial reconstruction}\\[3pt]
+             \textit{Many} \texttt{[MASK]} \textit{were still in the paper}\\[-1pt]
+             \textit{because the editor} \texttt{[MASK]} \textit{them.}};
+        \node[diffusion] (df-output) at (4.15,-2.05)
+            {\textbf{Completed continuation}\\[3pt]
+             \textit{Many mistakes were still in the paper}\\[-1pt]
+             \textit{because the editor missed them.}};
+        \draw[arrow] (df-prompt) -- node[right,font=\scriptsize]{reveal high-confidence predictions} (df-state);
+        \draw[arrow] (df-state) -- node[right,font=\scriptsize]{further unmasking} (df-output);
+    \end{tikzpicture}
+    \caption{Illustrative decoding contrast for a scope-ambiguous AMBIENT prompt \cite{liu2023ambient}. Autoregressive decoding fixes emitted tokens from left to right, whereas LLaDA-style decoding reveals masked continuation positions iteratively. The paths are hand-written examples, not model generations; either model could produce either continuation.}
+    \label{fig:generation_mechanisms}
+\end{figure}

@@ -1,0 +1,16 @@
+\DeclareFieldFormat[article]{journaltitle}{#1\addcomma\space}
+\DeclareFieldFormat[article]{volume}{\bibstring{volume}\space #1}
+\DeclareFieldFormat[article]{number}{\bibstring{number}\space #1}
+% Keep book titles as stored in the BibTeX entries. Many ACL/ML entries already
+% start with "Proceedings of", so adding a second proceedings prefix here
+% creates doubled venue strings in the rendered bibliography.
+\DeclareFieldFormat[inproceedings]{booktitle}{#1}
+\renewcommand*{\bibfont}{\small}
+%\DeclareFieldFormat[online]{edition}{version\space#1}
+\renewbibmacro*{volume+number+eid}{%
+  \printfield{volume}%
+  \setunit{\addcomma\space}%<---- was \setunit*{\adddot}%
+  \printfield{number}%
+  \setunit{\addcomma\space}%
+  \printfield{eid}
+}
