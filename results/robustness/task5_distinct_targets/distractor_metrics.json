@@ -1,0 +1,208 @@
+{
+  "metadata": {
+    "selection_manifest": "selection_manifest.json",
+    "condition": "distractor"
+  },
+  "primary_distinct_targets": {
+    "models": {
+      "llama": {
+        "num_items": 532,
+        "metrics": {
+          "Mean Start Entropy (H_0)": 0.1599644985852665,
+          "Mean End Entropy (H_100)": 0.17161771866784523,
+          "Mean Peak Entropy (H_max)": 0.3948036691099664,
+          "Area Under Entropy Curve (AUC)": 0.17588640420418766,
+          "Collapse Rate (End H < 0.05)": 0.6146616541353384
+        },
+        "confidence_intervals": {
+          "Mean Start Entropy (H_0)": {
+            "lower": 0.1361034653982785,
+            "upper": 0.1854199149446659
+          },
+          "Mean End Entropy (H_100)": {
+            "lower": 0.14792812847428613,
+            "upper": 0.19705063797430647
+          },
+          "Mean Peak Entropy (H_max)": {
+            "lower": 0.3596917515717237,
+            "upper": 0.4321392489125278
+          },
+          "Area Under Entropy Curve (AUC)": {
+            "lower": 0.15495192853515388,
+            "upper": 0.1979117465085958
+          },
+          "Collapse Rate (End H < 0.05)": {
+            "lower": 0.5733082706766918,
+            "upper": 0.6560150375939849
+          }
+        }
+      },
+      "llada": {
+        "num_items": 532,
+        "metrics": {
+          "Mean Start Entropy (H_0)": 0.1475830202714391,
+          "Mean End Entropy (H_100)": 0.1405722158925893,
+          "Mean Peak Entropy (H_max)": 0.7139170487863836,
+          "Area Under Entropy Curve (AUC)": 0.13081586987281732,
+          "Collapse Rate (End H < 0.05)": 0.693609022556391
+        },
+        "confidence_intervals": {
+          "Mean Start Entropy (H_0)": {
+            "lower": 0.12510191353465178,
+            "upper": 0.17162385689011603
+          },
+          "Mean End Entropy (H_100)": {
+            "lower": 0.11743558040945012,
+            "upper": 0.16364741816859954
+          },
+          "Mean Peak Entropy (H_max)": {
+            "lower": 0.6853705525571684,
+            "upper": 0.7436158481917257
+          },
+          "Area Under Entropy Curve (AUC)": {
+            "lower": 0.12045591804617922,
+            "upper": 0.14120488057316785
+          },
+          "Collapse Rate (End H < 0.05)": {
+            "lower": 0.6560150375939849,
+            "upper": 0.7330827067669173
+          }
+        }
+      }
+    },
+    "paired_differences": {
+      "definition": "LLaDA - LLaMA",
+      "num_items": 532,
+      "metrics": {
+        "Mean Start Entropy (H_0)": -0.012381478313827405,
+        "Mean End Entropy (H_100)": -0.03104550277525592,
+        "Mean Peak Entropy (H_max)": 0.31911337967641706,
+        "Area Under Entropy Curve (AUC)": -0.045070534331370364,
+        "Collapse Rate (End H < 0.05)": 0.07894736842105263
+      },
+      "confidence_intervals": {
+        "Mean Start Entropy (H_0)": {
+          "lower": -0.04404671636580239,
+          "upper": 0.018790876005053594
+        },
+        "Mean End Entropy (H_100)": {
+          "lower": -0.06537307797616117,
+          "upper": 0.0015595875301715467
+        },
+        "Mean Peak Entropy (H_max)": {
+          "lower": 0.28380243551628387,
+          "upper": 0.35351743835039096
+        },
+        "Area Under Entropy Curve (AUC)": {
+          "lower": -0.06402469872102048,
+          "upper": -0.026901772904033016
+        },
+        "Collapse Rate (End H < 0.05)": {
+          "lower": 0.02631578947368421,
+          "upper": 0.13345864661654136
+        }
+      }
+    }
+  },
+  "archived_all_items": {
+    "models": {
+      "llama": {
+        "num_items": 543,
+        "metrics": {
+          "Mean Start Entropy (H_0)": 0.15780599292646166,
+          "Mean End Entropy (H_100)": 0.16906106092966208,
+          "Mean Peak Entropy (H_max)": 0.38987610888986013,
+          "Area Under Entropy Curve (AUC)": 0.17315153171030828,
+          "Collapse Rate (End H < 0.05)": 0.6187845303867403
+        },
+        "confidence_intervals": {
+          "Mean Start Entropy (H_0)": {
+            "lower": 0.13489528220816516,
+            "upper": 0.18156420119891223
+          },
+          "Mean End Entropy (H_100)": {
+            "lower": 0.14571847277399255,
+            "upper": 0.19442875746277274
+          },
+          "Mean Peak Entropy (H_max)": {
+            "lower": 0.35583206619341834,
+            "upper": 0.4243075552998573
+          },
+          "Area Under Entropy Curve (AUC)": {
+            "lower": 0.15310752231089697,
+            "upper": 0.19446535501486495
+          },
+          "Collapse Rate (End H < 0.05)": {
+            "lower": 0.576427255985267,
+            "upper": 0.6574585635359116
+          }
+        }
+      },
+      "llada": {
+        "num_items": 543,
+        "metrics": {
+          "Mean Start Entropy (H_0)": 0.1446186161972234,
+          "Mean End Entropy (H_100)": 0.13896144786903278,
+          "Mean Peak Entropy (H_max)": 0.7106352738010033,
+          "Area Under Entropy Curve (AUC)": 0.12946162092080976,
+          "Collapse Rate (End H < 0.05)": 0.6961325966850829
+        },
+        "confidence_intervals": {
+          "Mean Start Entropy (H_0)": {
+            "lower": 0.12306628828102857,
+            "upper": 0.167766423238407
+          },
+          "Mean End Entropy (H_100)": {
+            "lower": 0.1164960917255542,
+            "upper": 0.16229439513087512
+          },
+          "Mean Peak Entropy (H_max)": {
+            "lower": 0.6817957608819918,
+            "upper": 0.7395595694868055
+          },
+          "Area Under Entropy Curve (AUC)": {
+            "lower": 0.11993700349615047,
+            "upper": 0.13945706811124534
+          },
+          "Collapse Rate (End H < 0.05)": {
+            "lower": 0.6574585635359116,
+            "upper": 0.7366482504604052
+          }
+        }
+      }
+    },
+    "paired_differences": {
+      "definition": "LLaDA - LLaMA",
+      "num_items": 543,
+      "metrics": {
+        "Mean Start Entropy (H_0)": -0.01318737672923825,
+        "Mean End Entropy (H_100)": -0.030099613060629277,
+        "Mean Peak Entropy (H_max)": 0.32075916491114315,
+        "Area Under Entropy Curve (AUC)": -0.043689910789498514,
+        "Collapse Rate (End H < 0.05)": 0.07734806629834254
+      },
+      "confidence_intervals": {
+        "Mean Start Entropy (H_0)": {
+          "lower": -0.04457825132999314,
+          "upper": 0.017828422849995827
+        },
+        "Mean End Entropy (H_100)": {
+          "lower": -0.06313932312000153,
+          "upper": 0.0025368022079930498
+        },
+        "Mean Peak Entropy (H_max)": {
+          "lower": 0.2855613968017102,
+          "upper": 0.35507691110803286
+        },
+        "Area Under Entropy Curve (AUC)": {
+          "lower": -0.06200299058107182,
+          "upper": -0.02581455743155046
+        },
+        "Collapse Rate (End H < 0.05)": {
+          "lower": 0.02578268876611418,
+          "upper": 0.1289134438305709
+        }
+      }
+    }
+  }
+}

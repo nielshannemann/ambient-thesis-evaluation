@@ -1,0 +1,971 @@
+{
+  "recovered_at_utc": "2026-11-03T00:27:08.582368+00:00",
+  "archive": "ranking-originals-20261103T001428Z.tar.gz",
+  "archive_sha256": "f82480f88ff972683506a31ba4b4364b5ac516004e11b6edfe5fb97215d44280",
+  "origin": "User-provided archive copied from mlws1; no direct server access by agent",
+  "publication_status": "Local recovery only; no public download URL assigned",
+  "intended_distribution": "GitHub release attachment, selected by the author; upload pending",
+  "existing_summaries_and_metadata": "JSON content identical; byte differences are line endings. Not overwritten.",
+  "scoring_scope": "Per-continuation log_odds/avg_log_odds for final MC K=256 on diffusion runs; all K summary files preserved separately.",
+  "runs": {
+    "llada8b-n10-d128": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "4c2747b6fb3fd37755f0aca37af08cb573f7f203cfb5c54fa708bf7ba7bec32e",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1584,
+        "9": 55
+      },
+      "candidate_rows": 16335,
+      "rows_with_null_log_odds": 33,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.5948434622467772,
+            "ranking_accuracy_any": 0.8047882136279927,
+            "artifact_rate": 0.06383943796466816
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.5948434622467772,
+            "ranking_accuracy_any": 0.8047882136279927,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.5859519408502772,
+            "ranking_accuracy_any": 0.8040665434380776,
+            "artifact_rate": 0.06383943796466816
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.5841035120147874,
+            "ranking_accuracy_any": 0.8040665434380776,
+            "artifact_rate": 0.06435611486256053
+          },
+          "ranking_matches": false
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.5930018416206262,
+            "ranking_accuracy_any": 0.8103130755064457,
+            "artifact_rate": 0.06383943796466816
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.5930018416206262,
+            "ranking_accuracy_any": 0.8103130755064457,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.5914972273567468,
+            "ranking_accuracy_any": 0.8022181146025879,
+            "artifact_rate": 0.06383943796466816
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.5914972273567468,
+            "ranking_accuracy_any": 0.8022181146025879,
+            "artifact_rate": 0.06435611486256053
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d16": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "9f4787c4be6df91cad7efd90de621224f987c032b1656c9541a4e193c74847d9",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1639
+      },
+      "candidate_rows": 16390,
+      "rows_with_null_log_odds": 16,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6979742173112339,
+            "ranking_accuracy_any": 0.8950276243093923,
+            "artifact_rate": 0.08425414364640885
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6979742173112339,
+            "ranking_accuracy_any": 0.8950276243093923,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6961325966850829,
+            "ranking_accuracy_any": 0.8913443830570903,
+            "artifact_rate": 0.08425414364640885
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6961325966850829,
+            "ranking_accuracy_any": 0.8913443830570903,
+            "artifact_rate": 0.084402496419071
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6777163904235728,
+            "ranking_accuracy_any": 0.8821362799263351,
+            "artifact_rate": 0.08425414364640885
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6777163904235728,
+            "ranking_accuracy_any": 0.8821362799263351,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6758747697974218,
+            "ranking_accuracy_any": 0.8784530386740331,
+            "artifact_rate": 0.08425414364640885
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6758747697974218,
+            "ranking_accuracy_any": 0.8784530386740331,
+            "artifact_rate": 0.084402496419071
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d2": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "d19847bdd8d0038eb2c4b1b8eca0286b5db5cfce7ec9f90324882bbba31ef800",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1639
+      },
+      "candidate_rows": 16390,
+      "rows_with_null_log_odds": 6,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7440147329650092,
+            "ranking_accuracy_any": 0.8950276243093923,
+            "artifact_rate": 0.20527931246163292
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7440147329650092,
+            "ranking_accuracy_any": 0.8950276243093923,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 527,
+            "ranking_accuracy_all": 0.7381404174573055,
+            "ranking_accuracy_any": 0.8994307400379506,
+            "artifact_rate": 0.20527931246163292
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 527,
+            "ranking_accuracy_all": 0.7381404174573055,
+            "ranking_accuracy_any": 0.8994307400379506,
+            "artifact_rate": 0.20558624923265806
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7255985267034991,
+            "ranking_accuracy_any": 0.8987108655616943,
+            "artifact_rate": 0.20527931246163292
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7255985267034991,
+            "ranking_accuracy_any": 0.8987108655616943,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 527,
+            "ranking_accuracy_all": 0.7039848197343453,
+            "ranking_accuracy_any": 0.9184060721062619,
+            "artifact_rate": 0.20527931246163292
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 527,
+            "ranking_accuracy_all": 0.7039848197343453,
+            "ranking_accuracy_any": 0.9184060721062619,
+            "artifact_rate": 0.20558624923265806
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d32": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "3b5eec8fb2f034bd9d8e6c20da2ca1b118a61122fd8b22295490f48ab1852870",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1630,
+        "9": 9
+      },
+      "candidate_rows": 16381,
+      "rows_with_null_log_odds": 39,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6206261510128913,
+            "ranking_accuracy_any": 0.8342541436464088,
+            "artifact_rate": 0.06329036218538982
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6206261510128913,
+            "ranking_accuracy_any": 0.8342541436464088,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.6358595194085028,
+            "ranking_accuracy_any": 0.8373382624768947,
+            "artifact_rate": 0.06329036218538982
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.6358595194085028,
+            "ranking_accuracy_any": 0.8373382624768947,
+            "artifact_rate": 0.06373883091194324
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6390423572744015,
+            "ranking_accuracy_any": 0.8324125230202578,
+            "artifact_rate": 0.06329036218538982
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6390423572744015,
+            "ranking_accuracy_any": 0.8324125230202578,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.6561922365988909,
+            "ranking_accuracy_any": 0.8317929759704251,
+            "artifact_rate": 0.06329036218538982
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 541,
+            "ranking_accuracy_all": 0.6561922365988909,
+            "ranking_accuracy_any": 0.8317929759704251,
+            "artifact_rate": 0.06373883091194324
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d4": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "3ce34b6fe3986addccaf4bb4be06004115898d8b9c90b481448582dc8dc09808",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1639
+      },
+      "candidate_rows": 16390,
+      "rows_with_null_log_odds": 10,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6832412523020258,
+            "ranking_accuracy_any": 0.8839779005524862,
+            "artifact_rate": 0.411402701043585
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6832412523020258,
+            "ranking_accuracy_any": 0.8839779005524862,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 491,
+            "ranking_accuracy_all": 0.6802443991853361,
+            "ranking_accuracy_any": 0.8778004073319755,
+            "artifact_rate": 0.411402701043585
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 491,
+            "ranking_accuracy_all": 0.6802443991853361,
+            "ranking_accuracy_any": 0.8778004073319755,
+            "artifact_rate": 0.41203021621990316
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6721915285451197,
+            "ranking_accuracy_any": 0.8987108655616943,
+            "artifact_rate": 0.411402701043585
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6721915285451197,
+            "ranking_accuracy_any": 0.8987108655616943,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 491,
+            "ranking_accuracy_all": 0.659877800407332,
+            "ranking_accuracy_any": 0.869653767820774,
+            "artifact_rate": 0.411402701043585
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 491,
+            "ranking_accuracy_all": 0.659877800407332,
+            "ranking_accuracy_any": 0.869653767820774,
+            "artifact_rate": 0.41203021621990316
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d64": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "335bc091cd54ea15cdd327331125ea84274b619a2482c0a7251d61e1e507851d",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1587,
+        "9": 52
+      },
+      "candidate_rows": 16338,
+      "rows_with_null_log_odds": 50,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.583793738489871,
+            "ranking_accuracy_any": 0.8324125230202578,
+            "artifact_rate": 0.06423675056271742
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.583793738489871,
+            "ranking_accuracy_any": 0.8324125230202578,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 540,
+            "ranking_accuracy_all": 0.5796296296296296,
+            "ranking_accuracy_any": 0.8185185185185185,
+            "artifact_rate": 0.06423675056271742
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 540,
+            "ranking_accuracy_all": 0.5777777777777777,
+            "ranking_accuracy_any": 0.8185185185185185,
+            "artifact_rate": 0.06510561304529996
+          },
+          "ranking_matches": false
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6169429097605893,
+            "ranking_accuracy_any": 0.8029465930018416,
+            "artifact_rate": 0.06423675056271742
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.6169429097605893,
+            "ranking_accuracy_any": 0.8029465930018416,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 540,
+            "ranking_accuracy_all": 0.6166666666666667,
+            "ranking_accuracy_any": 0.8055555555555556,
+            "artifact_rate": 0.06423675056271742
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 540,
+            "ranking_accuracy_all": 0.6166666666666667,
+            "ranking_accuracy_any": 0.8055555555555556,
+            "artifact_rate": 0.06510561304529996
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llada8b-n10-d8": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "e807110f0f864866096f110d32f26f82fad8ea63739803f24723866f17dc1eb1",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "10": 1639
+      },
+      "candidate_rows": 16390,
+      "rows_with_null_log_odds": 18,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.714548802946593,
+            "ranking_accuracy_any": 0.9208103130755064,
+            "artifact_rate": 0.1653161448741559
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.714548802946593,
+            "ranking_accuracy_any": 0.9208103130755064,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 539,
+            "ranking_accuracy_all": 0.725417439703154,
+            "ranking_accuracy_any": 0.9183673469387755,
+            "artifact_rate": 0.1653161448741559
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 539,
+            "ranking_accuracy_all": 0.725417439703154,
+            "ranking_accuracy_any": 0.9183673469387755,
+            "artifact_rate": 0.16571004706363823
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7090239410681399,
+            "ranking_accuracy_any": 0.9097605893186004,
+            "artifact_rate": 0.1653161448741559
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7090239410681399,
+            "ranking_accuracy_any": 0.9097605893186004,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 539,
+            "ranking_accuracy_all": 0.6975881261595547,
+            "ranking_accuracy_any": 0.9053803339517625,
+            "artifact_rate": 0.1653161448741559
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 539,
+            "ranking_accuracy_all": 0.6975881261595547,
+            "ranking_accuracy_any": 0.9053803339517625,
+            "artifact_rate": 0.16571004706363823
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llama8b-n100": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "0f27dd47c519959986a00ea67de3d592af47ace4300a6fa8f6ab0512c9ab4952",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "100": 1603,
+        "99": 36
+      },
+      "candidate_rows": 163864,
+      "rows_with_null_log_odds": 708,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7790055248618785,
+            "ranking_accuracy_any": 0.9392265193370166,
+            "artifact_rate": 0.02514308214124052
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7790055248618785,
+            "ranking_accuracy_any": 0.9392265193370166,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7771639042357275,
+            "ranking_accuracy_any": 0.9392265193370166,
+            "artifact_rate": 0.02514308214124052
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7771639042357275,
+            "ranking_accuracy_any": 0.9392265193370166,
+            "artifact_rate": 0.02522963511958166
+          },
+          "ranking_matches": true
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7605893186003683,
+            "ranking_accuracy_any": 0.9281767955801105,
+            "artifact_rate": 0.02514308214124052
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7605893186003683,
+            "ranking_accuracy_any": 0.9281767955801105,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7605893186003683,
+            "ranking_accuracy_any": 0.9300184162062615,
+            "artifact_rate": 0.02514308214124052
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.7605893186003683,
+            "ranking_accuracy_any": 0.9300184162062615,
+            "artifact_rate": 0.02522963511958166
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    },
+    "llama8b-n100-t2.0": {
+      "copied_files": 2725,
+      "identical_preexisting_files": 0,
+      "example_files_inventory_sha256": "d057e747d2b209f494825f1e42271c6017e2b0175aa1857ca0f8663717d0cd3d",
+      "inventory_hash_rule": "SHA256 of sorted UTF-8 lines: run-relative-to-results path, TAB, file SHA256, LF",
+      "summary_rows": 580,
+      "unique_items": 543,
+      "candidate_files": 1639,
+      "candidate_pool_sizes": {
+        "100": 1597,
+        "99": 42
+      },
+      "candidate_rows": 163858,
+      "rows_with_null_log_odds": 7084,
+      "score_fields": [
+        "avg_log_odds",
+        "continuation_clean",
+        "flagged_artifact",
+        "log_odds",
+        "n_tokens",
+        "nll_ambig",
+        "nll_cond"
+      ],
+      "score_mismatch_count": 0,
+      "score_mismatch_examples": [],
+      "extra_options_not_in_last_summary": [
+        {
+          "id": "92025",
+          "option": "y2"
+        }
+      ],
+      "aggregates": {
+        "unnormalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8839779005524862,
+            "ranking_accuracy_any": 0.9705340699815838,
+            "artifact_rate": 0.4942891623416486
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8839779005524862,
+            "ranking_accuracy_any": 0.9705340699815838,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "unnormalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8729281767955801,
+            "ranking_accuracy_any": 0.9631675874769797,
+            "artifact_rate": 0.4942891623416486
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8710865561694291,
+            "ranking_accuracy_any": 0.9631675874769797,
+            "artifact_rate": 0.5167698107962405
+          },
+          "ranking_matches": false
+        },
+        "normalized_unfiltered": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8416206261510129,
+            "ranking_accuracy_any": 0.9447513812154696,
+            "artifact_rate": 0.4942891623416486
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8416206261510129,
+            "ranking_accuracy_any": 0.9447513812154696,
+            "artifact_rate": 0.0
+          },
+          "ranking_matches": true
+        },
+        "normalized_cleaned": {
+          "summary": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8471454880294659,
+            "ranking_accuracy_any": 0.9429097605893186,
+            "artifact_rate": 0.4942891623416486
+          },
+          "recovered": {
+            "total_instances": 543,
+            "evaluated_instances": 543,
+            "ranking_accuracy_all": 0.8471454880294659,
+            "ranking_accuracy_any": 0.9429097605893186,
+            "artifact_rate": 0.5167698107962405
+          },
+          "ranking_matches": true
+        }
+      },
+      "matched_subsample_replicates_verified": [
+        0,
+        1,
+        2
+      ]
+    }
+  }
+}

@@ -85,8 +85,10 @@ The artifact supports three different levels of verification:
    reproduce the scientific results, but they check deterministic data
    handling, metric calculations, control construction, and CLI routing.
 2. **Analysis from saved outputs.** Recompute aggregates, robustness checks,
-   and figures from files already under `results/`. Some semantic analyses
-   still download frozen embedding or NLI evaluators.
+   and figures from saved outputs. Ranking count-matching, filter checks,
+   and text-quality evaluation additionally use the original continuation
+   pools from the separate ranking archive described below. Some semantic
+   analyses still download frozen embedding or NLI evaluators.
 3. **Full model inference.** Regenerate continuations, reconstruction scores,
    hidden states, or LLM judgments. These commands require the original model
    weights and substantial GPU time.
@@ -114,6 +116,13 @@ reported aggregates. Run metadata records the model identifier, scientific
 settings, random seed, software environment, and, for newer runs, input hashes.
 Do not combine files from different run directories unless the corresponding
 analysis explicitly supports that comparison.
+
+The original pools for all nine historical ranking runs are available in the
+[ranking data release](https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103).
+Download and restore the separate archive to use the individual ranking
+pools alongside the summaries in a checkout. See the
+[recovery guide](results/robustness/ranking_archive_recovery/README.md) for
+the archive identity, checks, and restoration command.
 
 Local exploratory runs, model caches, and temporary analysis outputs are
 excluded through `.gitignore`; the tracked artifacts are the files referenced

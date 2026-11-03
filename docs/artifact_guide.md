@@ -34,17 +34,44 @@ reconstruction-scoring adaptations.
 
 | Component | Saved artifact location |
 | --- | --- |
-| Reading ranking | `results/llama8b-n100/`, `results/llada8b-n10-d*/`, `results/robustness/task1/` |
+| Reading ranking | Summaries under `results/llama8b-n100/` and `results/llada8b-n10-d*/`; individual pools restored from the separate ranking archive; `results/robustness/task1/` |
 | Generation quality | `task2_semantic_metrics*.json` inside the ranking run directories and `results/robustness/task2_external_ppl/` |
 | Free-continuation coverage | `results/task3/no_trailing_quotes/` and `results/robustness/task3_*` |
 | Probing experiments | `results/task4/layerwise_probe_results_with_vne_controls.json` |
-| Reading-score profiles | `results/task5/llama.json`, `results/task5/llada.json`, and `results/task5/*_metrics.json` |
+| Reading-score profiles | Original profiles under `results/task5/`; primary 532-item distinct-target analysis under `results/robustness/task5_distinct_targets/` |
 | Prompted explanation | `results/task6/llama8b_n1.json`, `results/task6/llada8b_n1.json`, and the archived judge aggregate described in the thesis |
 
 The serialized result files, rather than regenerated figures, are the
 authoritative inputs to the reported aggregates. Newer run directories also
 contain `run_meta.json` files recording model IDs, parameters, software and GPU
 information, seeds, and input hashes.
+
+## Restore original ranking pools
+
+The [ranking data release](https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103)
+supplies `ranking-originals-20261103T001428Z.tar.gz`, containing the original
+`example_dirs` for all nine historical ranking runs. This is a separate data
+attachment, not part of the historical code checkout.
+
+The release also supplies `restore_ranking_archive.py` for checkouts without
+the helper; place that file under `scripts/`. Once the archive has been
+obtained, run from the repository root:
+
+```bash
+python scripts/restore_ranking_archive.py /path/to/ranking-originals-20261103T001428Z.tar.gz
+```
+
+The script verifies the recorded archive hash before writing. It restores only
+missing `example_dirs` files, preserves summaries and metadata, and refuses
+conflicting existing files. Add `--check` to verify an already restored copy
+without writing. It requires Python 3.11 or later and only standard-library
+modules. The [recovery record](../results/robustness/ranking_archive_recovery/README.md)
+documents checksums, historical directory-layout details, and verification scope.
+
+Restoration enables ranking count-matching and filter checks without language
+model inference. Re-evaluating text quality still invokes the specified
+embedding/perplexity evaluators. Individual diffusion scores in this bundle
+are for K=256; the eight K summaries do not imply individual scores at all K.
 
 ## Verification from saved outputs
 
@@ -64,11 +91,10 @@ ambient task3 evaluate \
   --results-path results/task3/no_trailing_quotes/llada8b_ambiguous.json \
   --output-path tmp/verification/llada8b_ambiguous_evaluation.json
 
-# Recompute reading-score profile summaries.
-ambient task5 metrics \
-  --llama-file results/task5/llama.json \
-  --llada-file results/task5/llada.json \
-  --output-path tmp/verification/reading_score_profile_metrics.json
+# Recompute the primary profiles on 532 items with distinct target texts.
+python -m ambient.evaluation.task5_distinct_target_reanalysis \
+  --source-dir results/task5 \
+  --output-dir tmp/verification/distinct_target_profiles
 
 # Recreate the probing figure from saved hidden-state analyses.
 ambient plots task4 \
@@ -120,6 +146,14 @@ fixed environment. Exact floating-point outputs can still depend on hardware,
 CUDA kernels, remote model code, and library versions. For this reason, the
 tracked results remain the reference for the thesis tables and figures.
 
-After the release commit is frozen, record its full Git SHA alongside the
-thesis artifact reference. Do not write a final SHA into documentation before
-the release commit exists, because doing so changes the commit being recorded.
+The recovered ranking bundle closes the local continuation-pool gap, not all
+archival gaps. Historical item-level LLM-judge decisions remain unavailable;
+the 501-to-42 preference is an archived aggregate of that fixed pipeline.
+Guided/quote coverage generations and reported tables are retained, but
+separate evaluation output files were not located. Exact historical backend
+revisions and immutable model revisions are not independently recoverable
+from every run's metadata.
+
+The historical experiment revision and the later analysis code are identified
+separately in the thesis artifact reference. The ranking data release supplies
+the original continuation pools independently of the code checkout.

@@ -3,6 +3,8 @@
 *.md text eol=lf
 *.toml text eol=lf
 *.json text eol=lf
+# Preserve the exact bytes of the manifest published with the data archive.
+/results/robustness/ranking_archive_recovery/recovery_manifest.json -text -eol whitespace=cr-at-eol
 *.jsonl text eol=lf
 *.csv text eol=lf
 *.png binary

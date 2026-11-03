@@ -1,0 +1,35 @@
+{
+  "release_url": "https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103",
+  "tag_name": "ranking-originals-20261103",
+  "published_at_utc": "2026-11-03T00:52:29Z",
+  "draft": false,
+  "reported_target_commitish": "main",
+  "verification": "Public GitHub release API metadata; archive size and digest match the previously verified original. Published manifest and helper digests match local files. No second complete archive download performed.",
+  "recovery_manifest": "Preserved unchanged as the pre-publication snapshot; its publication_status and intended_distribution fields describe the earlier recovery stage.",
+  "assets": [
+    {
+      "name": "ranking-originals-20261103T001428Z.tar.gz",
+      "size": 576446458,
+      "sha256": "f82480f88ff972683506a31ba4b4364b5ac516004e11b6edfe5fb97215d44280",
+      "download_url": "https://github.com/nielshannemann/ambient-thesis-evaluation/releases/download/ranking-originals-20261103/ranking-originals-20261103T001428Z.tar.gz"
+    },
+    {
+      "name": "ranking-originals-20261103T001428Z.tar.gz.sha256",
+      "size": 108,
+      "sha256": "6e9f638211ae0e7fefb2de7c671618b9316872121dceca9bb014dd0b73fd13f7",
+      "download_url": "https://github.com/nielshannemann/ambient-thesis-evaluation/releases/download/ranking-originals-20261103/ranking-originals-20261103T001428Z.tar.gz.sha256"
+    },
+    {
+      "name": "recovery_manifest.json",
+      "size": 33456,
+      "sha256": "8470a360cc003eef12877032179e042d5347762d51a463c1fa0dbc8641331de1",
+      "download_url": "https://github.com/nielshannemann/ambient-thesis-evaluation/releases/download/ranking-originals-20261103/recovery_manifest.json"
+    },
+    {
+      "name": "restore_ranking_archive.py",
+      "size": 4396,
+      "sha256": "b1af0e59e80a6476c3f14055b7bd091f97264d7556775c4d9a50bcd3a4a7c8fe",
+      "download_url": "https://github.com/nielshannemann/ambient-thesis-evaluation/releases/download/ranking-originals-20261103/restore_ranking_archive.py"
+    }
+  ]
+}
