@@ -3,15 +3,58 @@
 
 \section{Robustness Checks and Supporting Details}
 \label{app:robustness}
+This section begins with two analyses of the AMBIENT annotations: how often readings of the same example have different NLI labels and how similar the reading texts are. It then reports ranking robustness checks and compares perplexity estimates from two reference models. The free-continuation analyses compare coverage under different evaluators, sampling settings, and prompt formats. The final subsections document the datasets for probing and spectral analysis, report layerwise probe results, and explain how reading-score targets are selected and what changes in the controls.
 
-This section presents robustness checks for the main results and records construction details moved out of the main methodology. Section~\ref{app:task1-quality-robustness} examines whether the reading-ranking result depends on continuation count, Monte Carlo budget, filtering, or the perplexity scorer. Section~\ref{app:task3-robustness} varies the embedding model, NLI classifier, sampling parameters, and prompt format used to measure free-continuation coverage. Sections~\ref{app:task4-dataset-construction} and~\ref{app:task4-layer-summaries} document the derived probing datasets and provide additional layerwise summaries. Section~\ref{app:task5-controls} places the gold-reading score profiles beside their two control conditions.
+\subsection{Additional AMBIENT Reading Counts}
+\label{app:ambient-reading-counts}
+This analysis extends the dataset description in Section~\ref{subsec:ambient_dataset_structure} by examining how often two gold readings of the same example have different NLI labels. Within each of the 543 ambiguous test examples, every pair of gold readings is counted once. Of the 644 pairs, 611 have different NLI labels and 33 share a label. An NLI label therefore does not always distinguish between readings of the same example.
+
+\subsection{Similarity Between Annotated Readings}
+\label{app:ambient-similarity}
+This analysis compares the annotated readings of each AMBIENT example with one another and with the distractor. When only one sentence is ambiguous, including the unchanged sentence adds shared wording to the texts being compared. The analysis checks how this shared wording changes the measured similarity (Section~\ref{subsec:ambient_similarity}).
+
+The analysis uses two text views. The \emph{disambiguated-side view} includes only the rewritten sentence or sentences. The \emph{complete-pair view} joins the premise and hypothesis into a single text, including the unchanged sentence if there is one. If both original sentences are ambiguous, both views contain the same two rewritten sentences. Figure~\ref{fig:ambient_text_views} illustrates the difference using the music-school example: the first view compares the rewritten premises alone, while the second adds the same unchanged hypothesis to each.
+
+\input{figures/ambient_text_views}
+
+The analysis adds a role prefix to each sentence (\texttt{Premise:} or \texttt{Hypothesis:}) before calculating either distance. Cosine distance compares embeddings from \texttt{all-MiniLM-L6-v2} \cite{reimers2019sentence}. Jaccard distance instead compares sets of distinct words. To form the sets \(\mathcal{V}_1\) and \(\mathcal{V}_2\), the analysis lowercases each text and removes stop words such as ``the,'' ``a,'' and ``and.'' The role labels remain in both sets. The fraction \(|\mathcal{V}_1\cap\mathcal{V}_2|/|\mathcal{V}_1\cup\mathcal{V}_2|\) gives the share of distinct words in either set that appear in both. Jaccard distance is one minus this fraction.
+
+For both measures, smaller distances indicate greater similarity. For each text view and comparison type, the analysis first averages the distances within each AMBIENT example and then averages those means across examples. This gives each contributing example equal weight, even when some examples contain more readings than others.
+
+In the disambiguated-side view, gold readings are closer on average to one another than to the distractor under both measures (Table~\ref{tab:ambient-reading-distances}). In the complete-pair view, all four mean distances are lower. The mean cosine distance remains larger between a reading and its distractor than between gold readings, but the mean Jaccard distances for the two comparison types are nearly the same.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}llrr@{}}
+        \toprule
+        Text view & Comparison & Cosine distance & Jaccard distance \\
+        \midrule
+        Disambiguated side & Reading--reading & 0.0723 & 0.3303 \\
+        Disambiguated side & Reading--distractor & 0.2306 & 0.3961 \\
+        Complete pair & Reading--reading & 0.0379 & 0.2423 \\
+        Complete pair & Reading--distractor & 0.1232 & 0.2488 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mean distances between gold readings and between gold readings and distractors in the two text views. Distances are averaged first within each AMBIENT example and then across examples. Lower values indicate greater similarity within each measure.}
+    \label{tab:ambient-reading-distances}
+\end{table}
+
+Shared wording in the unchanged sentence can make a distractor look more similar to a gold reading without making it a valid reading. In the coverage experiment, the targets are the annotated readings of the ambiguous sentence itself, not the complete NLI pairs.
+\FloatBarrier
 
 \subsection{Reading-Ranking and Quality Robustness}
 \label{app:task1-quality-robustness}
+The ranking checks vary continuation counts, the number \(K\) of reconstruction samples, and artifact-filter thresholds to assess the robustness of the results in Section~\ref{subsec:study1_results}. For generation quality, the analysis compares perplexity estimates from two reference models. Unless stated otherwise, the ranking excludes flagged continuations and orders candidates by their mean loss gap per token. Under the all-readings criterion, a ranking counts as correct only if every gold reading ranks ahead of the distractor.
 
-The first checks separate three possible sources of variation in the reading-ranking experiment: the number of sampled continuations, the number \(K\) of reconstruction samples used by \llada{}, and the text-quality filter. Unless stated otherwise, ``accuracy'' denotes the primary normalized, artifact-filtered strict accuracy: every valid reading must rank ahead of the distractor.
+At the original continuation counts, replacing the candidate prompt with the ambiguous sentence increases the loss per token less on average for gold readings than for distractors in both models. In the default \llama{} run, the mean loss gaps per token are \(0.1278\) for gold readings and \(0.3054\) for distractors. The corresponding gaps are \(0.0354\) and \(0.1665\) in the best observed \llada{} setting (\(T=2\), \(K=256\)).
 
-The main 95\% intervals in Table~\ref{tab:app-task1-ci-matched} come from 5,000 item-level bootstrap samples. The matched-count column answers a different question. It repeatedly draws 10 of the 100 \llama{} continuations available for each candidate, without replacement, and reports the mean accuracy and central 95\% range over 1,000 such draws. That range therefore describes continuation-subsampling variation rather than an item-bootstrap confidence interval.
+If length normalization and artifact filtering are both omitted, accuracy at the original continuation counts is \(0.7790\) for \llama{} and \(0.7440\) for \llada{}. \llama{} also leads if only one of these steps is omitted.
+
+In a uniformly random ranking, the all-readings criterion is met only if the distractor comes last. With \(g\) gold-reading candidates and one distractor, this happens with probability \(1/(g+1)\). Of the examples evaluable in the default \llama{} run, 534 have two gold-reading candidates and nine have three. Averaging the probabilities across those 543 examples gives an expected accuracy of \(0.332\).
+
+Table~\ref{tab:app-task1-ci-matched} reports two kinds of intervals. The item bootstrap estimates sampling uncertainty in ranking accuracy using 5,000 resamples of the evaluable AMBIENT examples, drawn with replacement. The matched-count analysis instead varies which continuations are selected from the saved \llama{} pools. In each of 1,000 repetitions, it draws ten continuations per candidate without replacement and recalculates accuracy. The implementation treats an example with a candidate pool smaller than ten as unevaluable, but all saved pools in the default \llama{} run contain 99 or 100 entries before filtering. The table reports the mean and central 95\% range of the subsampled accuracies.
 
 \begin{table}[htbp]
     \centering
@@ -19,7 +62,7 @@ The main 95\% intervals in Table~\ref{tab:app-task1-ci-matched} come from 5,000 
     \setlength{\tabcolsep}{2.5pt}
     \begin{tabular}{@{}lcccc@{}}
         \toprule
-        Setting & \shortstack{Primary strict\\accuracy (\(n\))} & \shortstack{Item-bootstrap\\95\% CI} & \shortstack{\llama{} subsampled\\to \(N=10\)} & \shortstack{Artifact\\rate} \\
+        Setting & \shortstack{All-readings\\accuracy (\(n\))} & \shortstack{Item-bootstrap\\95\% CI} & \shortstack{\llama{} at \(N=10\)\\Mean [95\% range]} & \shortstack{Artifact\\rate} \\
         \midrule
         \llama{} default & 0.761 (543) & [0.724, 0.796] & 0.704 [0.676, 0.729] & 2.5\% \\
         \llama{} temp. 2.0 & 0.847 (543) & [0.816, 0.878] & 0.713 [0.679, 0.745] & 49.4\% \\
@@ -32,19 +75,24 @@ The main 95\% intervals in Table~\ref{tab:app-task1-ci-matched} come from 5,000 
         \llada{} $T=128$ & 0.591 (541) & [0.549, 0.632] & -- & 6.4\% \\
         \bottomrule
     \end{tabular}
-    \caption{Continuation-count and uncertainty checks for reading ranking. Parenthesized values give the number of evaluable AMBIENT items; the primary runs use 100 continuations for \llama{} and 10 for \llada{}. Artifact rates average equally over candidate pools, as in the main text.}
+\caption{Reading-ranking accuracy at the original continuation counts and after subsampling \llama{} to ten continuations per candidate. The original runs request \(N=100\) for \llama{} and \(N=10\) for \llada{}; all \llada{} rows use \(K=256\) reconstruction samples. For accuracy at the original counts, parentheses give the number of evaluable AMBIENT examples, and the confidence intervals are from the item bootstrap. The subsampling column reports the mean and central 95\% range across repetitions. Artifact rates are averaged equally over candidate pools.}
     \label{tab:app-task1-ci-matched}
 \end{table}
 
-Table~\ref{tab:app-task1-k-filter} isolates score-estimation and filtering choices. ``Primary'' means exact autoregressive NLL for \llama{} and \(K=256\) reconstruction samples for \llada{}. The \(K=128\) column therefore applies only to \llada{}. The two ranges vary the filter thresholds while holding each setting's primary scoring method fixed.
+\FloatBarrier
+Unlike the matched-count analysis, this comparison keeps the original continuation counts (\(N=100\) for \llama{} and \(N=10\) for \llada{}) and restricts evaluation to examples that both models can rank after filtering. At the best observed \llada{} setting (\(T=2\), \(K=256\)), 16 examples lack a usable score for at least one candidate. On the 527 examples evaluable for both models, \llama{} still has higher accuracy: \(399/527=0.757\) versus \(371/527=0.704\) for \llada{}.
 
-\begin{table}[htbp]
+Both \llama{} temperature runs are evaluable on the same 543 examples. With length normalization and artifact filtering, 85 examples are ranked correctly at temperature \(2.0\) but not at \(1.0\), and 38 show the reverse pattern. This gives the higher-temperature run an advantage of \(8.66\) percentage points. The paired bootstrap draws 543 examples with replacement in each of 5,000 replicates (seed 42) and uses the same draw for both runs. The 95\% percentile confidence interval for the difference is \([4.79,12.71]\) percentage points. It reflects uncertainty from resampling examples, not from repeating generation. The higher-temperature run also leads under the other three evaluation variants. When both length normalization and artifact filtering are omitted, accuracy is \(0.884\) at \(2.0\) and \(0.779\) at \(1.0\).
+
+Table~\ref{tab:app-task1-k-filter} compares \llada{}'s ranking accuracy at \(K=128\) and \(K=256\) reconstruction samples. The default accuracy uses \(K=256\), as in Section~\ref{subsec:study1_results}. \llama{} has no \(K=128\) entry because its autoregressive NLL does not use reconstruction samples. The final two columns show the ranges of accuracy and artifact rates when only the filter thresholds change.
+
+\begin{table}[H]
     \centering
     \footnotesize
     \setlength{\tabcolsep}{2.5pt}
     \begin{tabular}{@{}lcccc@{}}
         \toprule
-        Setting & $K=128$ & Primary & \shortstack{Strict-accuracy\\range} & \shortstack{Artifact-rate\\range} \\
+        Setting & \shortstack{Accuracy\\\(K=128\)} & \shortstack{Default\\accuracy} & \shortstack{Accuracy across\\filter settings} & \shortstack{Artifact rate across\\filter settings} \\
         \midrule
         \llama{} default & -- & 0.761 & 0.759--0.768 & 2.2--9.4\% \\
         \llama{} temp. 2.0 & -- & 0.847 & 0.843--0.847 & 50.9--53.8\% \\
@@ -57,19 +105,24 @@ Table~\ref{tab:app-task1-k-filter} isolates score-estimation and filtering choic
         \llada{} $T=128$ & 0.586 & 0.591 & 0.579--0.591 & 5.8--21.4\% \\
         \bottomrule
     \end{tabular}
-    \caption{Reconstruction-budget and filtering checks for reading ranking. Filter ranges vary the non-alphanumeric threshold in \{0.25, 0.35, 0.45\} and the maximum consecutive-character threshold in \{8, 12, 20\}.}
+    \caption{Sensitivity of reading-ranking accuracy to reconstruction budget and artifact-filter thresholds. Default accuracy uses autoregressive NLL for \llama{} and \(K=256\) reconstruction samples for \llada{}. The final two columns show the ranges across filter settings. The filter limits the share of non-alphanumeric characters to \(0.25\), \(0.35\), or \(0.45\) and the number of consecutive occurrences of the same character to \(8\), \(12\), or \(20\). Artifact rates are recalculated for each filter setting rather than taken from the saved ranking runs.}
     \label{tab:app-task1-k-filter}
 \end{table}
 
-The generation-quality analysis uses the unflagged valid-reading continuations retained from the reading-ranking experiment. ``Texts scored'' in Table~\ref{tab:app-task2-reference-ppl} is therefore not a common test-set size: it reflects the original 100-versus-10 continuation budgets and the setting-specific filter yield. The second scorer tests whether the quality ordering is specific to the fixed \llama{} reference model.
+\phantomsection\label{app:primary-artifact-rate}
+Table~\ref{tab:app-task1-k-filter} reports artifact rates recalculated for the filter check. Table~\ref{tab:app-task1-ci-matched} and the quality analysis in Section~\ref{subsec:task2_results} instead use the rate saved by the ranking experiment. In each balanced candidate pool, the stored calculation counts only flagged continuations with an available loss gap per token, but divides by all selected continuations, including those without a gap. It then averages the pool rates equally, including those for distractors. The stored rate thus reflects both artifact flags and score availability.
 
-\begin{table}[htbp]
+For each candidate pool, the filter check divides the number of flagged continuations with usable loss gaps by the number with usable gaps, rather than by the total number selected. If none of the selected continuations has a usable gap, the filter check sets the pool rate to one. It first averages the pool rates within each AMBIENT example and then averages those means across examples. Because the denominator and the averaging differ, the stored artifact rate can fall outside the range reported for the filter check.
+
+Table~\ref{tab:app-task2-reference-ppl} compares median perplexity under two reference models, \llama{} and Pythia, to check whether the pattern depends on the evaluator. Both evaluations use unflagged continuations generated from gold readings in the ranking experiment. The last column counts continuations with a usable Pythia score. These counts depend on the original generation budgets (100 continuations per candidate for \llama{} and ten for \llada{}), as well as on artifact filtering and score availability. The saved summaries for \llama{} as the reference model do not include corresponding counts.
+
+\begin{table}[H]
     \centering
     \small
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{@{}lccc@{}}
         \toprule
-        Setting & \llama{} reference PPL & Pythia reference PPL & Texts scored \\
+        Generation setting & \shortstack{Median PPL\\\llama{} reference} & \shortstack{Median PPL\\Pythia reference} & \shortstack{Continuations scored\\by Pythia} \\
         \midrule
         \llama{} default & 48.9 & 47.1 & 106,898 \\
         \llama{} temp. 2.0 & 108,848.7 & 10,163.5 & 52,823 \\
@@ -82,22 +135,19 @@ The generation-quality analysis uses the unflagged valid-reading continuations r
         \llada{} $T=128$ & 24.0 & 19.1 & 10,193 \\
         \bottomrule
     \end{tabular}
-    \caption{Median continuation perplexity under the fixed \llama{} and \pythiaid{} reference models.}
+    \caption{Median perplexity of unflagged gold-reading continuations under two reference models, \llama{} and \pythiaid{}. The final column counts continuations with an evaluable Pythia score, including repeated texts as separate generated outputs.}
     \label{tab:app-task2-reference-ppl}
 \end{table}
-\FloatBarrier
 
-Both reference models preserve the broad quality ordering: high-temperature \llama{} and \llada{} with few reverse updates receive much higher perplexity than default \llama{} and \llada{} with many reverse updates. This agreement shows that the ordering is not specific to one reference model, while remaining an assessment by two autoregressive scorers rather than a human fluency judgment.
-
-\paragraph{Continuation lengths after artifact filtering}
-Filtering also changes the lengths of the texts retained for scoring. LLaMA's unflagged continuations average 16.66 words, compared with 9.58 for flagged outputs. For LLaDA, unflagged continuations remain near 15--18 words across the sweep, while flagged outputs shorten to about six words at \(T=64\)--128. This difference supports checking length normalization alongside artifact filtering in the ranking analysis.
+Both reference models assign much higher median perplexity to the \llama{} run at temperature \(2.0\) than to the default run. For \llada{}, median perplexity is also higher at low reverse-update budgets than at high budgets. These contrasts persist even though the absolute medians differ between the reference models.
 
 \FloatBarrier
 
 \subsection{Robustness of Reading Coverage}
 \label{app:task3-robustness}
+These checks ask whether the free-continuation findings hold when the evaluation or generation procedure changes. Alternative sentence encoders and NLI classifiers evaluate the existing continuations. Changes to sampling settings or prompt format instead produce new continuation pools. The tables report embedding spread (MCD), cluster separation (silhouette), and coverage of the least-covered reading (MTC-Cos and MTC-NLI). Throughout this subsection, A denotes the ambiguous prompt and D the disambiguated control prompt, which supplies one gold reading.
 
-The free-continuation analysis combines measurements of pool geometry and reading coverage. MCD and silhouette describe the geometry of the continuation pool. MTC-Cos and MTC-NLI instead measure reading coverage through embeddings and an NLI classifier, respectively. The following checks vary these components separately. In all tables, A denotes the ambiguous prompt and D the single-reading disambiguated control.
+For the silhouette score, the evaluator runs \(k\)-means with ten initializations, using the seed recorded for the generation run. A continuation in a cluster by itself contributes zero to the silhouette score. When preparing the gold readings, the evaluator keeps only the first occurrence of each text. For MTC-Cos, if several readings tie for the highest cosine similarity to a continuation, the evaluator assigns it to the first of the tied readings.
 
 \begin{table}[htbp]
     \centering
@@ -113,14 +163,14 @@ The free-continuation analysis combines measurements of pool geometry and readin
         \llada{} & D & 0.640 & 0.239 & 27.1\% \\
         \bottomrule
     \end{tabular}
-    \caption{Free-continuation embedding diagnostics with \texttt{all-mpnet-base-v2} instead of \texttt{all-MiniLM-L6-v2}.}
+    \caption{Embedding-based measures using \texttt{all-mpnet-base-v2}. The continuation pools and gold readings are unchanged from the \texttt{all-MiniLM-L6-v2} evaluation. A denotes ambiguous prompts; D denotes disambiguated prompts supplying one reading.}
     \label{tab:app-task3-mpnet}
 \end{table}
 \FloatBarrier
 
-The MPNet rerun preserves the primary embedding-space pattern: \llama{} is more dispersed, while \llada{} has higher silhouette scores after the pools are divided into the number of groups specified by the gold readings. The contrast thus persists with a different encoder under the same partitioning procedure.
+Replacing MiniLM with MPNet changes the scores but preserves the model ordering for all three measures in both prompt conditions. \llama{}'s continuation embeddings remain more dispersed, and its MTC-Cos scores are still slightly higher. \llada{} retains higher silhouette scores, with the cluster count fixed to the number of gold readings.
 
-Table~\ref{tab:app-task3-nli} compares NLI classifiers and decision thresholds. ``RoB.'' denotes \texttt{roberta-large-mnli}, ``DeB.'' denotes \debertamnli{}, and ``arg.'' uses the model's argmax label. The remaining columns require the stated RoBERTa entailment probability.
+Table~\ref{tab:app-task3-nli} checks whether NLI-based coverage changes with the classifier or with the rule for counting support. The two ``Top class'' columns compare \texttt{roberta-large-mnli} (RoB.) and \debertamnli{} (DeB.) under the same rule: a continuation supports a reading if entailment is the highest-scoring class. The remaining columns keep RoBERTa fixed and count support when its entailment score reaches at least \(0.50\), \(0.70\), or \(0.90\).
 
 \begin{table}[htbp]
     \centering
@@ -128,9 +178,9 @@ Table~\ref{tab:app-task3-nli} compares NLI classifiers and decision thresholds. 
     \setlength{\tabcolsep}{3pt}
     \begin{tabular}{@{}llccccc@{}}
         \toprule
-        Model & Prompt & \multicolumn{5}{c}{MTC-NLI (\%)} \\
-        \cmidrule(l){3-7}
-         & & RoB. arg. & DeB. arg. & RoB. .50 & RoB. .70 & RoB. .90 \\
+Model & Prompt & \multicolumn{5}{c}{MTC-NLI} \\
+\cmidrule(l){3-7}
+& & \shortstack{RoB.\\Top class} & \shortstack{DeB.\\Top class} & \shortstack{RoB.\\\(\geq 0.50\)} & \shortstack{RoB.\\\(\geq 0.70\)} & \shortstack{RoB.\\\(\geq 0.90\)} \\
         \midrule
         \llama{} & A & 2.2\% & 1.8\% & 2.1\% & 1.3\% & 0.7\% \\
         \llama{} & D & 2.1\% & 1.8\% & 2.0\% & 1.3\% & 0.7\% \\
@@ -138,12 +188,16 @@ Table~\ref{tab:app-task3-nli} compares NLI classifiers and decision thresholds. 
         \llada{} & D & 9.5\% & 8.3\% & 9.3\% & 7.6\% & 5.4\% \\
         \bottomrule
     \end{tabular}
-    \caption{Free-continuation MTC-NLI under two NLI classifiers and stricter entailment thresholds.}
+    \caption{MTC-NLI for the same continuation pools using alternative classifiers and support criteria. ``Top class'' counts support when entailment is the highest-scoring class. The threshold columns use RoBERTa's entailment score alone and count support at or above the stated threshold. A denotes ambiguous prompts; D denotes disambiguated prompts supplying one reading.}
     \label{tab:app-task3-nli}
 \end{table}
 \FloatBarrier
 
-The model ordering remains unchanged across both NLI classifiers and all thresholds. As the threshold rises, absolute coverage falls for both models, which is expected because fewer continuations satisfy the stricter entailment criterion.
+Under the top-class rule, \llada{} has higher MTC-NLI than \llama{} with either classifier and in both prompt conditions. With RoBERTa, raising the entailment threshold lowers MTC-NLI for both models, but \llada{} remains ahead at all three thresholds in both prompt conditions.
+
+The model ordering is stable across the tested classifiers and decision rules. This does not establish which reading a continuation expresses in context. MTC-NLI asks whether the full annotated reading follows from the continuation alone (Section~\ref{subsec:task3}).
+
+The evaluator checks reuse existing continuations. The sampling check instead generates new pools under a more concentrated sampling setting to see whether the coverage pattern holds. Default sampling uses temperature \(1.0\), top-\(p=1.0\), and top-\(k=0\); the alternative uses temperature \(0.8\), top-\(p=0.9\), and top-\(k=50\). Table~\ref{tab:app-task3-sampling} reports MCD and MTC-NLI for each setting as ranges across the ambiguous and disambiguated prompt conditions.
 
 \begin{table}[htbp]
     \centering
@@ -151,22 +205,22 @@ The model ordering remains unchanged across both NLI classifiers and all thresho
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{@{}llcc@{}}
         \toprule
-        Model & Sampling & MCD range & MTC-NLI range \\
+        Model & Sampling & \shortstack{MCD\\Across A and D} & \shortstack{MTC-NLI\\Across A and D} \\
         \midrule
-        \llama{} & default & 0.822--0.823 & 2.1--2.2\% \\
-        \llada{} & default & 0.641--0.645 & 9.5--9.7\% \\
-        \llama{} & stricter & 0.80--0.84 & 4.7--4.8\% \\
-        \llada{} & stricter & 0.64--0.68 & 16.2--16.6\% \\
+        \llama{} & Default & 0.822--0.823 & 2.1--2.2\% \\
+        \llada{} & Default & 0.641--0.645 & 9.5--9.7\% \\
+        \llama{} & More concentrated & 0.80--0.84 & 4.7--4.8\% \\
+        \llada{} & More concentrated & 0.64--0.68 & 16.2--16.6\% \\
         \bottomrule
     \end{tabular}
-    \caption{Free-continuation sampling ablation. Ranges span the ambiguous and disambiguated-control prompts.}
+    \caption{MCD and MTC-NLI under default and more concentrated sampling. Each range gives the minimum and maximum across the ambiguous (A) and disambiguated (D) prompt conditions, not an uncertainty interval.}
     \label{tab:app-task3-sampling}
 \end{table}
 \FloatBarrier
 
-Default sampling uses temperature \(=1.0\), top-\(p=1.0\), and top-\(k=0\); the stricter setting uses temperature \(=0.8\), top-\(p=0.9\), and top-\(k=50\). The stricter setting raises MTC-NLI for both models but preserves the difference in direction.
+In each prompt condition, both models score higher on MTC-NLI under more concentrated sampling than under their default settings. The model ordering stays the same for both measures. \llada{} still has higher entailment-based coverage of the least-covered reading, while \llama{}'s continuation embeddings remain more dispersed.
 
-The primary free-continuation prompt adds one whitespace character after the source text. An earlier ablation instead added an opening quotation mark after the sentence. The ranking prompt also uses an opening quotation mark, but places it before the sentence. Table~\ref{tab:app-task3-prompt-format} reports the resulting ranges over A and D.
+The prompt-format check compares two suffixes appended to the input sentence: a space alone (default) and a space followed by an opening quotation mark (alternative). In the ranking experiment, by contrast, the opening quotation mark precedes the input sentence. Table~\ref{tab:app-task3-prompt-format} reports MCD, silhouette, and MTC-NLI as ranges across the ambiguous and disambiguated prompt conditions.
 
 \begin{table}[htbp]
     \centering
@@ -176,41 +230,45 @@ The primary free-continuation prompt adds one whitespace character after the sou
         \toprule
         Model & Prompt suffix & MCD & Silhouette & MTC-NLI \\
         \midrule
-        \llama{} & Whitespace (primary) & 0.822--0.823 & 0.140--0.144 & 2.1--2.2\% \\
-        \llama{} & Opening quote & 0.8377--0.8412 & 0.0861--0.0900 & 1.5--1.7\% \\
-        \llada{} & Whitespace (primary) & 0.641--0.645 & 0.253--0.273 & 9.5--9.7\% \\
-        \llada{} & Opening quote & 0.6800--0.6816 & 0.2588--0.2656 & 11.6--12.7\% \\
+        \llama{} & Space (default) & 0.822--0.823 & 0.140--0.144 & 2.1--2.2\% \\
+        \llama{} & Space + opening quote & 0.8377--0.8412 & 0.0861--0.0900 & 1.5--1.7\% \\
+        \llada{} & Space (default) & 0.641--0.645 & 0.253--0.273 & 9.5--9.7\% \\
+        \llada{} & Space + opening quote & 0.6800--0.6816 & 0.2588--0.2656 & 11.6--12.7\% \\
         \bottomrule
     \end{tabular}
-    \caption{Free-continuation prompt-format ablation. Values are ranges over A and D.}
+    \caption{MCD, silhouette, and MTC-NLI for two prompt suffixes: a space alone and a space followed by an opening quotation mark. Each range gives the minimum and maximum across the ambiguous (A) and disambiguated (D) prompt conditions, not an uncertainty interval.}
     \label{tab:app-task3-prompt-format}
 \end{table}
 \FloatBarrier
 
-Prompt format changes the magnitudes, especially \llama{}'s silhouette score, but not the central contrast between broader \llama{} dispersion and stronger \llada{} MTC-NLI coverage. This sensitivity is why the primary results specify the whitespace suffix explicitly.
+Adding the opening quotation mark increases MCD for both models and lowers \llama{}'s silhouette score. It also lowers MTC-NLI for \llama{} but raises it for \llada{}. In both prompt conditions, \llama{}'s continuation embeddings remain more dispersed, while \llada{} still has higher entailment-based coverage of the least-covered reading.
 
-\paragraph{Automatic row-level audit}
-As an additional diagnostic, one seeded continuation per model was audited for the same 543 ambiguous-prompt items. The audit used \texttt{roberta-large-mnli} with a 0.50 entailment threshold and a 0.10 near-tie margin for assigning both-reading labels. The sampled \llada{} continuation was classified as supporting at least one gold reading, including cases assigned to both readings, in 76 of 543 cases (14.0\%); the corresponding count for \llama{} was 19 of 543 (3.5\%).
+\paragraph{Automatic Check of Sampled Continuations}
+This check asks how often a single sampled continuation is predicted to support at least one of two annotated readings. For each of the 543 AMBIENT examples, the analysis uses a fixed random seed to draw one continuation from each model's ambiguous-prompt pool. It compares each sampled continuation with the first two distinct gold-reading texts for the selected sentence. In nine examples, this leaves a third reading unchecked.
 
-This automatic check summarizes support for at least one reading in individual sampled outputs. MTC-NLI addresses a different question by measuring support for each item's least-covered reading across the full continuation pool.
+The check counts a reading as supported if its entailment score from \texttt{roberta-large-mnli} is at least \(0.50\). If both readings meet this threshold but their scores differ by more than \(0.10\), only the higher-scoring reading counts. At least one of the two readings counts as supported for 76 of the 543 sampled \llada{} continuations (\(14.0\%\)) and 19 of the 543 sampled \llama{} continuations (\(3.5\%\)).
+
+The sampled check counts how often one continuation is predicted to support at least one of the two checked readings. MTC-NLI instead uses the full continuation pool to calculate a support share for each distinct gold reading of the selected sentence and reports the smallest share. The sampled percentages are therefore not alternative estimates of MTC-NLI.
 
 \FloatBarrier
 
 \subsection{Probing and Spectral Dataset Construction}
 \label{app:task4-dataset-construction}
+This subsection documents how the probing and spectral datasets in Section~\ref{subsec:task4} are constructed. For probing, the analysis uses only gold readings labeled entailment or contradiction. When both sentences are ambiguous, each gold reading can yield two single-side inputs. One replaces only the premise with its annotated rewrite; the other replaces only the hypothesis. The fully disambiguated condition uses the complete annotated premise--hypothesis pair instead. Within each original AMBIENT example and condition, the analysis retains each combination of input text and label only once. This yields 688 single-side and 637 fully disambiguated labeled inputs.
 
-Section~\ref{subsec:task4} explains the conceptual difference between the single-side and fully disambiguated probe conditions. To obtain their exact counts, only gold readings labeled entailment or contradiction are retained. Within each original AMBIENT item and condition, an identical prompt--label combination is counted once. A reading of an item marked ambiguous in both sentences can yield one single-side prompt with a disambiguated premise and another with a disambiguated hypothesis; the fully disambiguated condition yields only the complete gold pair. This procedure produces 688 single-side and 637 fully disambiguated labeled inputs.
+When both sentences are ambiguous, two gold readings can produce the same single-side input if they differ only in the rewrite of the sentence left unchanged. Each input still inherits its label from its complete gold pair. As a result, nine input texts occur with both entailment and contradiction, accounting for 18 of the 688 single-side records. The analysis retains both records for each of these texts to preserve the annotations, even though the input alone does not determine a unique label.
 
-Because a single-side prompt retains one ambiguous sentence, distinct gold readings can reduce to the same displayed premise--hypothesis pair while carrying different labels. Nine such prompt texts occur once with entailment and once with contradiction, accounting for 18 of the 688 single-side records. They are retained because each record represents a distinct annotated reading, even though the partially disambiguated text alone does not distinguish the two labels.
+The single-side and fully disambiguated probe conditions each have a separate matching run. The procedure pairs reference inputs with unused unambiguous AMBIENT pairs of the same NLI label, choosing the closest approximate token length. It breaks ties by candidate length, item identifier, and text, in that order. Both runs use all 360 available control pairs: 216 labeled entailment and 144 labeled contradiction. The matching order differs, but reconstructing the grouped splits shows that the test folds contain the same pairs in both runs. Table~\ref{tab:task4_probe_summary} reports the archived accuracies for each run.
 
-The unambiguous controls are constructed separately for the two probe conditions. For each reference input, the procedure selects an unused unambiguous AMBIENT pair with the same NLI label and the smallest approximate token-length difference. Ties are resolved deterministically by candidate length, item identifier, and text. The available pool supplies 360 controls for each condition, comprising 216 entailment and 144 contradiction pairs.
+Unlike probing, the spectral analysis compares individual sentences rather than complete NLI pairs and also includes readings labeled neutral. For each premise or hypothesis marked ambiguous, the analysis compares the original sentence with its rewrite in each gold reading. Within each AMBIENT example and sentence role, it retains each combination of original text, rewrite, and annotated NLI label only once. This yields 839 premise records and 378 hypothesis records, for a total of 1,217. The same text pair can count more than once if the labels differ. Counting once per text pair within each example and sentence role instead yields 1,173 comparisons.
 
-The spectral analysis also retains neutral readings. Each gold reading contributes one sentence comparison for every side marked ambiguous, resulting in 839 premise and 378 hypothesis comparisons. Since these records retain the source reading's NLI label, the same ambiguous--comparison text pair can occur under different labels. The 1,217 labeled records correspond to 1,173 distinct text comparisons when labels are disregarded within each item and side.
+The cross-instance spectral control first selects a gold sentence as a reference. If any gold sentences are labeled entailment, it chooses the one with the fewest characters and breaks ties lexicographically. Otherwise, it sorts the gold sentences by label, character count, and text and takes the first. It then matches the reference to a reading from another AMBIENT example by sentence role, NLI label, and approximate length. For this match and for the probing controls, the analysis counts words and punctuation separately to estimate length without using either model's tokenizer.
+
+The spectral calculation excludes padding but retains any special tokens added by the tokenizer. If at most one token remains, or if the trace of the Gram matrix is no greater than \(10^{-12}\), the implementation returns zero for both raw and length-normalized spectral entropy.
 
 \subsection{Layerwise Probe Summaries}
 \label{app:task4-layer-summaries}
-
-The probing results in Section~\ref{subsec:task4_results} compare label prediction across transformer layers. Table~\ref{tab:app-task4-layer-summaries} supplements the peak accuracies in the main text with averages over three layer ranges and the lowest mean probe entropy reached in each condition. Accuracy differences are LLaDA minus LLaMA in percentage points. Negative values favor LLaMA; positive values favor LLaDA. Entropy describes how decisively a probe predicts entailment or contradiction.
+Section~\ref{subsec:task4_results} reports peak probe accuracy. Table~\ref{tab:app-task4-layer-summaries} instead compares the models across the ranges used by the plotting code: the first eight blocks, the middle third (layers 11--21), and the last eight blocks (layers 25--32). Within each range, it averages the layerwise accuracy differences (\llada{} minus \llama{}) in percentage points. Negative values favor \llama{}; positive values favor \llada{}. For each model and condition, the table also gives the lowest mean prediction entropy over layers and identifies the layer where it occurs. These means are calculated over held-out inputs. Lower mean entropy indicates that the probe's predicted probabilities tend to be more concentrated on one label.
 
 \begin{table}[htbp]
     \centering
@@ -224,21 +282,32 @@ The probing results in Section~\ref{subsec:task4_results} compare label predicti
         Mean accuracy difference, layers 11--21 & $-12.56$ pp & $-14.91$ pp \\
         Mean accuracy difference, layers 25--32 & $+9.97$ pp & $+10.08$ pp \\
         \midrule
-        LLaMA minimum mean entropy & 0.1871 bits (layer 19) & 0.1690 bits (layer 17) \\
-        LLaDA minimum mean entropy & 0.1308 bits (layer 30) & 0.1053 bits (layer 29) \\
+        \llama{}: lowest mean probe entropy & 0.1871 bits (layer 19) & 0.1690 bits (layer 17) \\
+        \llada{}: lowest mean probe entropy & 0.1308 bits (layer 30) & 0.1053 bits (layer 29) \\
         \bottomrule
     \end{tabular}
-    \caption{Layer-range accuracy differences and probe-entropy minima for the 688 single-side and 637 fully disambiguated pairs. Accuracy uses held-out folds; entropy is averaged over held-out examples at each layer before its minimum is selected.}
+    \caption{Layerwise probe summaries for 688 single-side and 637 fully disambiguated inputs. The first three rows show mean accuracy differences (\llada{} minus \llama{}, in percentage points) over the stated layer ranges. The last two rows give each model's lowest mean prediction entropy over layers and the layer where it occurs. Each layer's mean entropy is calculated over held-out inputs.}
     \label{tab:app-task4-layer-summaries}
 \end{table}
 \FloatBarrier
 
-\subsection{Reading-Score Profile Control Conditions}
+Both runs on the same 360 unambiguous pairs show the same pattern as the disambiguated inputs: probes using \llama{}'s hidden states are more accurate in the middle layers, while those using \llada{}'s are more accurate in the later layers. In the control run matched to the single-side condition, the mean accuracy difference (\llada{} minus \llama{}) is \(-13.59\) percentage points across layers 11--21 and \(+8.33\) across layers 25--32. In the run matched to the fully disambiguated condition, the corresponding differences are \(-13.69\) and \(+8.16\) percentage points.
+
+\subsection{Reading-Score Profile Targets and Controls}
 \label{app:task5-controls}
+This subsection explains how the experiment selects two gold readings as scoring targets and why examples with identical target texts are excluded from the main comparison. It then compares the gold-reading profiles with profiles for two alternative target pairings. A final check shows how the gold-reading summaries change when the identical-target examples are included.
 
-The reading-score analysis includes two control conditions to determine how much of the gold-reading pattern depends on comparing two valid readings from the same ambiguous item. In the distractor control, one gold reading is paired against the fixed AMBIENT distractor. In the cross-instance matched control, the competing target is a length-matched reading from another AMBIENT item.
+\paragraph{Gold-target selection}\label{app:profile-target-selection}
+As in the free-continuation coverage experiment, the procedure selects the premise if it is ambiguous, even when the hypothesis is also ambiguous. Otherwise, it selects the hypothesis. The annotated rewrites of the selected sentence supply the candidate target texts. If an entailment reading and a reading with a different NLI label are available, the procedure pairs them, preferring contradiction over neutral and neutral over any other label. If no such pair is available, it removes duplicate candidate texts, sorts the remaining candidates by label, character count, and text, and takes the first two.
 
-The gold-reading condition appears in Table~\ref{tab:task5_temporal_commitment}; Table~\ref{tab:app-task5-controls} supplies the two controls. All values summarize the AR prefix curves or diffusion mask-ratio curves formed from the corresponding scoring mechanism. Their shapes and endpoints can be described side by side, but their absolute entropy levels do not share a calibrated cross-model scale. The same limitation applies to the common Collapse Rate cutoff.
+Different NLI labels do not guarantee distinct target texts. In 11 examples with ambiguity on both sides, the selected annotations differ as complete NLI pairs but have the same rewritten premise. The premise supplies both scoring targets, so the two losses and weights are equal at every point and entropy stays at one bit. The analysis excludes these 11 examples because their target texts are identical. It uses the same 532 remaining examples for both models in the gold-reading comparison and both controls, without changing or rescoring their saved targets.
+
+\paragraph{Target controls}
+For both the gold-reading profiles and the controls, the \llada{} scorer uses the requested masked fraction to derive the mask seed. At the endpoint, it substitutes \(1/L\) for the requested fraction of zero before deriving the seed, since one of the \(L\) target tokens remains masked.
+
+Both controls use the same 532 AMBIENT examples and keep their ambiguous prompts unchanged. They vary the target pair to test whether similar profiles occur without two gold readings of the same sentence. The distractor control pairs the stored distractor with the gold reading closest to it in word count. The cross-instance matched control keeps the first gold target from the main comparison and replaces the second with a reading from another example. The replacement matches the retained target's sentence role and annotated NLI label and is as close as possible in word count (Section~\ref{subsec:task5}).
+
+Table~\ref{tab:app-task5-controls} reports the same profile summaries for the controls as Table~\ref{tab:task5_temporal_commitment} does for the gold-reading condition. Comparing the tables within each model shows how the summaries change when the target pair changes. Differences between models still need to be interpreted in light of their different loss scales (Section~\ref{sec:limitations}).
 
 \begin{table}[htbp]
     \centering
@@ -246,30 +315,55 @@ The gold-reading condition appears in Table~\ref{tab:task5_temporal_commitment};
     \setlength{\tabcolsep}{3pt}
     \begin{tabular}{@{}llccccc@{}}
         \toprule
-        Condition & Model & $H_0$ & $H_{100}$ & $H_{\max}$ & AUC & \shortstack{Collapse\\rate} \\
+        Condition & Model & $H_0$ & $H_{100}$ & $H_{\max}$ & AUC & \shortstack{Collapse\\Rate} \\
         \midrule
-        Distractor & \llama{} & 0.158 & 0.169 & 0.390 & 0.173 & 61.9\% \\
-        Distractor & \llada{} & 0.145 & 0.139 & 0.711 & 0.129 & 69.6\% \\
-        Cross-instance matched & \llama{} & 0.008 & 0.008 & 0.044 & 0.011 & 97.1\% \\
-        Cross-instance matched & \llada{} & 0.024 & 0.128 & 0.328 & 0.042 & 70.5\% \\
+        Distractor & \llama{} & 0.160 & 0.172 & 0.395 & 0.176 & 61.5\% \\
+        Distractor & \llada{} & 0.148 & 0.141 & 0.714 & 0.131 & 69.4\% \\
+        \addlinespace[3pt]
+        Cross-instance matched & \llama{} & 0.008 & 0.008 & 0.045 & 0.011 & 97.0\% \\
+        Cross-instance matched & \llada{} & 0.022 & 0.127 & 0.327 & 0.042 & 70.5\% \\
         \bottomrule
     \end{tabular}
-    \caption{Reading-score control profiles over the same 543 AMBIENT items. Collapse Rate uses the fixed endpoint cutoff \(H<0.05\).}
+    \caption{Reading-score profile summaries for the two control conditions on the same 532 AMBIENT examples as the gold-reading comparison. The four entropy and AUC columns average values computed per profile. For \(H_{\max}\), the analysis takes the maximum of each profile before averaging. Collapse Rate is the percentage of profiles whose endpoint entropy \(H_{100}\) is below \(0.05\) bits.}
     \label{tab:app-task5-controls}
 \end{table}
+\FloatBarrier
 
-In the distractor control, \llada{} still reaches the higher peak but no longer has a lower Collapse Rate under the fixed cutoff. In the cross-instance control, it ends higher and crosses that cutoff less often; both models nevertheless have lower entropy than in the gold-reading condition.
+In the distractor control, \llada{} has higher mean maximum entropy than \llama{}, but lower mean endpoint entropy and a higher Collapse Rate. In the cross-instance control, the endpoint summaries instead follow the ordering in the gold-reading condition: \llada{} has higher mean endpoint entropy and a lower Collapse Rate than \llama{}. Within each model, mean endpoint entropy and mean AUC are lower in the cross-instance control than in the gold-reading condition.
 
-Every reported difference is defined as \llada{} minus \llama{}. For the distractor control, paired-resampling differences are \(\Delta H_{\max}=+0.321\) with 95\% CI \([+0.286,+0.355]\), \(\Delta H_{100}=-0.030\) with CI \([-0.063,+0.003]\), and \(\Delta\)Collapse \(=+7.7\) percentage points with CI \([+2.6,+12.9]\).
+The differences below are \llada{} minus \llama{}. The 95\% confidence intervals come from paired bootstrap resampling of AMBIENT examples. In the distractor control, the estimated mean endpoint entropy difference is \(-0.031\) bits, reversing the positive difference in the gold-reading comparison. The interval \([-0.065,+0.002]\) includes zero. \llada{} has higher mean maximum entropy by \(0.319\) bits (95\% CI \([+0.284,+0.354]\)) and a higher Collapse Rate by \(7.9\) percentage points (95\% CI \([+2.6,+13.3]\)).
 
-For the cross-instance matched control, the peak difference is \(\Delta H_{\max}=+0.284\) with CI \([+0.250,+0.318]\). The corresponding endpoint and Collapse Rate differences are \(\Delta H_{100}=+0.120\) with CI \([+0.098,+0.142]\) and \(-26.5\) percentage points with CI \([-30.4,-22.7]\). These intervals describe variation across resampled items.
+In the cross-instance matched control, the estimated mean endpoint entropy difference is \(+0.119\) bits, in the same direction as in the gold-reading comparison. Unlike in the distractor control, the 95\% confidence interval \([+0.097,\allowbreak +0.141]\) excludes zero. \llada{} also has higher mean maximum entropy by \(0.281\) bits (95\% CI \([+0.247,\allowbreak +0.315]\)) and a lower Collapse Rate by \(26.5\) percentage points (95\% CI \([-30.6,\allowbreak -22.4]\)).
+
+\paragraph{Effect of excluding identical targets}
+Table~\ref{tab:app-task5-target-identity} compares all 543 archived examples with the 532 examples that have distinct target texts. The 11 identical-target profiles stay at one bit throughout, so including them raises mean entropy and lowers the Collapse Rate for both models. Excluding them changes the mean endpoint entropy difference (\llada{} minus \llama{}) from \(+0.0766\) to \(+0.0782\) bits and the Collapse Rate difference from \(-14.73\) to \(-15.04\) percentage points. Neither difference changes sign. The reported mean curves and bootstrap intervals use only the 532 retained examples.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}llccccc@{}}
+        \toprule
+        Examples & Model & $H_0$ & $H_{100}$ & $H_{\max}$ & AUC & \shortstack{Collapse\\Rate} \\
+        \midrule
+        All archived (543) & \llama{} & 0.2520 & 0.2425 & 0.4530 & 0.2494 & 53.22\% \\
+        All archived (543) & \llada{} & 0.1773 & 0.3191 & 0.8261 & 0.2399 & 38.49\% \\
+        \addlinespace[3pt]
+        Distinct targets (532) & \llama{} & 0.2366 & 0.2268 & 0.4417 & 0.2339 & 54.32\% \\
+        Distinct targets (532) & \llada{} & 0.1603 & 0.3050 & 0.8225 & 0.2242 & 39.29\% \\
+        \bottomrule
+    \end{tabular}
+    \caption{Gold-reading profile summaries for all 543 archived examples and for the 532 with distinct target texts. Only the ``Distinct targets'' rows are used in the main comparison. Entropy and AUC are computed per profile and then averaged. Collapse Rate is the percentage of profiles whose endpoint entropy \(H_{100}\) is below \(0.05\) bits.}
+    \label{tab:app-task5-target-identity}
+\end{table}
+
+The reanalysis outputs are stored under \path{results/robustness/task5_distinct_targets/}. The selection manifest records the excluded example IDs and the hashes of the source files. The metric files contain summaries and bootstrap intervals for the gold-reading and both control conditions, with summaries for all 543 archived examples included for comparison. A separate CSV contains the mean curves and pointwise confidence bands.
 
 \FloatBarrier
 
 \section{Prompt and Input Templates}
 \label{app:prompts}
-
-The ranking, free-continuation, and reading-score-profile experiments use plain continuation contexts. Table~\ref{tab:app-prompt-templates} records these alongside the question used for probing and the instruction used for prompted explanation. Braces denote fields substituted from an AMBIENT item.
+Table~\ref{tab:app-prompt-templates} summarizes the input formats used in the main evaluations. Braces mark where text from an AMBIENT example is inserted. For the supplementary explanation experiment, the rest of this appendix gives the generation prompt, explains which response lines are passed to the judge, and shows the judge's instructions and input format.
 
 \begin{table}[htbp]
     \centering
@@ -277,22 +371,26 @@ The ranking, free-continuation, and reading-score-profile experiments use plain 
     \setlength{\tabcolsep}{4pt}
     \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}X@{}}
         \toprule
-        Experiment & Input to the model & Purpose \\
+        Experiment & Prompts or saved inputs & Purpose \\
         \midrule
-        Reading ranking & \texttt{"\{reading\}} or \texttt{"\{distractor\}} for generation; \texttt{"\{ambiguous sentence\}} and the candidate-specific prompt for rescoring & Generate continuations separately from each reading and the distractor, then compare their plausibility in the ambiguous and explicit contexts. \\
-        Generation quality & No new generation prompt & Reuse the clean reading-ranking continuation pools and their stored ambiguous source sentences. \\
-        Free-continuation coverage & \texttt{\{ambiguous or disambiguated-control text\}} followed by one whitespace character & Produce short free continuations without an instruction to discuss ambiguity. \\
-        Probing experiments & \texttt{Premise: \{premise\}} \newline \texttt{Hypothesis: \{hypothesis\}} \newline \texttt{Question: Does the premise entail or contradict the hypothesis?} \newline \texttt{Answer:} & Extract one selected hidden-state vector per layer from a fixed binary-NLI prompt. \\
+        Reading ranking & \texttt{"\{reading\}} or \texttt{"\{distractor\}} for generation; \texttt{"\{ambiguous sentence\}} and the candidate-specific prompt for scoring & Generate continuations from each reading and the distractor. Score each continuation under its original prompt and under the ambiguous sentence to measure the change in loss. \\
+        Generation quality & Existing ranking continuations; no new generation prompt & Calculate artifact rates from the stored candidate pools and evaluate dispersion, perplexity, and lexical overlap using unflagged gold-reading continuations. \\
+        Free-continuation coverage & \texttt{\{ambiguous or disambiguated-control text\}} followed by one space & Produce short free continuations without an instruction to discuss ambiguity. \\
+        Probing experiments & \texttt{Premise: \{premise\}} \newline \texttt{Hypothesis: \{hypothesis\}} \newline \texttt{Question: Does the premise entail or contradict the hypothesis?} \newline \texttt{Answer:} \newline An additional \texttt{[MASK]} token is appended for \llada{}. & Extract one hidden-state vector per layer from the final non-padding prompt token for \llama{} or the appended mask token for \llada{}. \\
         \addlinespace[2pt]
-        Reading-score profiles & Raw text from the ambiguous side as prompt; selected readings are scored as candidate continuations & Measure the balance between two fixed reading scores without instructing the model to discuss ambiguity. \\
+        Reading-score profiles & Ambiguous premise or hypothesis as the initial prompt; two selected readings as fixed scoring targets & Add generated context for \llama{} or reveal target tokens for \llada{}, then recalculate the balance between the two reading scores. \\
         \bottomrule
     \end{tabularx}
     \caption{Core prompt and input templates for the evaluation suite. The opening quotation mark in the reading-ranking prompt follows the continuation format inherited from AMBIENT.}
     \label{tab:app-prompt-templates}
 \end{table}
 
+\FloatBarrier
+
 \paragraph{Prompted-explanation generation prompt}
-The supplementary instruction-following experiment uses the following system instruction:
+In the supplementary explanation experiment, the prompt presents the premise as context and the hypothesis as the claim. The blocks below show the prompt in order: a system instruction, a worked example, the target AMBIENT pair, and a fixed assistant prefix. The model continues after that prefix, which opens the numbered list of readings.
+
+The system instruction specifies the task and response format:
 \begin{lstlisting}
 In each example, you will be given some context and a claim, where
 the correctness of the claim is affected by some ambiguity in the
@@ -300,7 +398,9 @@ context. Enumerate two distinct interpretations of the context that
 lead to different judgments about the claim. Format them strictly as
 a numbered list.
 \end{lstlisting}
-It is followed by this one-shot exchange:
+
+\noindent\begin{minipage}{\linewidth}
+A worked example then demonstrates the requested response:
 \begin{lstlisting}
 User:
 Context: I'm afraid the cat was hit by a car.
@@ -315,21 +415,35 @@ inconclusive.
 2. I'm sorry to share that the cat was hit by a car. Then the claim
 is false.
 \end{lstlisting}
-The target item is then inserted as a new user turn:
+\end{minipage}
+\par
+
+The prompt then presents the AMBIENT example as a new user turn:
 \begin{lstlisting}
 Context: {premise}
 Claim: {hypothesis} Given the context alone, is this claim true,
 false, or inconclusive?
 \end{lstlisting}
-Generation begins after the fixed assistant prefix:
+The fixed assistant prefix supplies the first list marker, and generation starts immediately after it:
 \begin{lstlisting}
 We don't know, because the context can be interpreted in many
 different ways:
 1.
 \end{lstlisting}
 
+\paragraph{Response selection before judging}
+\label{app:explanation_processing}
+The judge receives at most two lines from each generated response. Before selecting them, the analysis cuts off repeated prompt or dialogue text at markers such as \texttt{user:}, \texttt{Context:}, \texttt{<|}, and \texttt{We don't know}. It trims each remaining line and keeps the first non-empty one. It also keeps the first later line, if any, that begins with a digit followed by a period or closing parenthesis. If the selected text is non-empty and does not begin with a digit, the analysis prepends \texttt{1.}.
+
+\begin{samepage}
+A line can name a reading without giving its full explanation. In the archived \llama{} response to item 3654, a separate paragraph explains when the claim about willingness to take a risk might be true. The judge does not see that paragraph. The archive contains both the raw response and the selected lines, so the omission can be checked directly.
+
+\end{samepage}
+\smallskip
+
+\noindent\begin{minipage}{\linewidth}
 \paragraph{Prompted-explanation judge prompt}
-The blind A/B judge receives the system instruction below. Model order is randomized deterministically per item and mapped back to the generating model only after the response is parsed.
+For each AMBIENT example, the judge sees one response excerpt from each model, labeled A or B without the model names. The analysis randomizes the assignment of A and B using a fixed seed. After parsing the verdict, it maps a choice of A or B back to the model that produced that excerpt. The system instruction below specifies what the judge should compare and which answers it may return:
 \begin{lstlisting}
 You are an impartial judge evaluating AI language models based on how
 well they identify ambiguity. A good interpretation explicitly states
@@ -337,7 +451,9 @@ the different ways the context can be understood and how it affects
 the claim. You must output STRICTLY 'Model A', 'Model B', or 'Tie' as
 your final answer, nothing else.
 \end{lstlisting}
-The user message first provides the same cat example as a worked comparison, where a one-reading Model A loses to a two-reading Model B. It then ends with this target skeleton:
+\end{minipage}
+\par
+The judge's user message begins with a worked comparison based on the same example as the generation prompt. In the worked comparison, response A gives one reading and response B gives two. The prompt supplies \texttt{Model B} as the example verdict. The AMBIENT pair to be evaluated and the two response excerpts then follow in this format:
 \begin{lstlisting}
 Context: {premise}
 Claim: {hypothesis}
@@ -350,111 +466,129 @@ Model B's interpretation:
 
 Winner (Model A, Model B, or Tie):
 \end{lstlisting}
-The complete worked comparison, output-cleaning rules, and parser are included in the accompanying implementation: \path{src/ambient/generation/task6_disambiguation.py} defines generation, and \path{src/ambient/evaluation/task6_evaluation.py} defines judging.
+See \path{src/ambient/generation/task6_disambiguation.py} for prompt assembly and response-line selection, and \path{src/ambient/evaluation/task6_evaluation.py} for the full judge example and verdict parsing.
 
 \FloatBarrier
 
 \section{Implementation and Artifact Reference}
 \label{app:repository_reference}
 
-The accompanying source code and saved result artifacts are available online.
-The revision below fixes the exact version referenced by this thesis.
+The archived experiment revision contains the original code and result summaries. The later analysis and reproduction revision adds the profile reanalysis that excludes examples with identical target texts, a script for restoring the ranking data, and documentation. The original ranking continuations and their individual scores are available in the separate ranking data release.
 \begin{description}
     \item[Repository:] \url{https://github.com/nielshannemann/ambient-thesis-evaluation}
-    \item[Revision:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/commit/06565551f8998c744a500e33a2b92c19413058d5}{\texttt{06565551f8998c744a500e33a2b92c19413058d5}}
+    \item[Archived experiment revision:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/commit/06565551f8998c744a500e33a2b92c19413058d5}{\texttt{06565551f8998c744a500e33a2b92c19413058d5}}
+    \item[Analysis and reproduction revision:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/commit/50ce3041c4d24e85050b6eed71910eec3e930dfd}{\texttt{50ce3041c4d24e85050b6eed71910eec3e930dfd}}
+    \item[Ranking data release:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103}{\texttt{ranking-originals-20261103}}
 \end{description}
 
-The thesis uses descriptive names for the experiments, while the command-line interface retains the earlier \texttt{task} names. Table~\ref{tab:study_cli_mapping} maps the two naming schemes.
+Table~\ref{tab:study_cli_mapping} maps the experiment names used in the thesis to their command-line entry points, which retain the \texttt{task1}--\texttt{task6} identifiers. Appendix~\ref{app:commands} gives example commands with their options.
 
 \begin{table}[htbp]
     \centering
     \small
     \setlength{\tabcolsep}{4pt}
-    \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}X@{}}
         \toprule
         Thesis component & CLI entry point & Primary role \\
         \midrule
         Reading ranking & \texttt{task1 run}, \texttt{task1 metrics} & Generate continuations from each reading and distractor, rescore them, and aggregate ranking accuracy. \\
-        Generation quality & \texttt{task2 evaluate} & Reuse the ranking continuations to compute reference-model perplexity, embedding-space dispersion, and lexical overlap. \\
+        Generation quality & \texttt{task2 evaluate} & Reuse ranking continuations to measure predictability under a reference model, embedding spread, and lexical overlap. \\
         Free-continuation coverage & \texttt{task3 generate}, \texttt{task3 evaluate} & Generate free continuations and measure their coverage of gold readings. \\
-        Probing controls & \texttt{task4 evaluate} & Extract hidden states, run grouped linear probes, and compute VNE. \\
-        Reading-score profiles & \texttt{task5 generate}, \texttt{task5 metrics} & Construct the AR prefix and diffusion mask-ratio score curves and aggregate their entropy measures. \\
-        Prompted explanation & \texttt{task6 generate}, \texttt{task6 judge} & Generate explicit disambiguations and compare them with the LLM judge. \\
-        Robustness checks & \texttt{robustness}, \texttt{dataset}, \texttt{diagnostics}, \texttt{plots} & Recompute intervals, matched-count checks, filtering analyses, dataset summaries, and figures from saved outputs. \\
+        Supporting analyses of hidden states & \texttt{task4 evaluate} & Extract hidden states, evaluate linear probes with grouped cross-validation, and calculate the adapted spectral entropy measure. \\
+        Reading-score profiles & \texttt{task5 generate}, \texttt{task5 metrics} & Score fixed targets with additional generated context or visible target tokens and summarize the resulting entropy profiles. \\
+        Prompted explanation & \texttt{task6 generate}, \texttt{task6 judge} & Generate explanations of the readings and have an LLM judge compare response excerpts. \\
+        Supporting utilities & \texttt{robustness}, \texttt{dataset}, \texttt{diagnostics}, \texttt{plots} & Prepare and inspect data, analyze saved outputs, and produce robustness summaries and figures. \\
         \bottomrule
     \end{tabularx}
-    \caption{Mapping between the experiment names used in the thesis and the command-line tasks.}
+    \caption{Thesis components and their command-line entry points.}
     \label{tab:study_cli_mapping}
 \end{table}
 
+\begin{samepage}
 \subsection{Software Environment} \label{app:software_environment}
+The implementation uses PyTorch and Transformers to run the models and Sentence Transformers to compute text embeddings \cite{wolf2020transformers,reimers2019sentence}. For the original experiments, \path{requirements.txt} lists PyTorch 2.7.1 with CUDA 11.8, Transformers 4.57.1, and Sentence Transformers 5.2.3. It also lists scikit-learn 1.7.2, NumPy 1.26.4, SciPy 1.15.3, and pandas 2.3.3 for the associated analyses. The profile reanalysis that excluded identical target texts ran in a separate local environment. Its selection manifest records Python 3.11.0, NumPy 2.4.4, and Matplotlib 3.10.8.
 
-Model inference uses PyTorch 2.7.1 with CUDA 11.8, Transformers 4.57.1, and Sentence Transformers 5.2.3 \cite{wolf2020transformers,reimers2019sentence}. Downstream analysis uses scikit-learn 1.7.2, NumPy 1.26.4, SciPy 1.15.3, and pandas 2.3.3. The repository's \path{requirements.txt} contains the complete dependency snapshot.
+\end{samepage}
 
-\subsection{Shared Pipeline and Model-Specific Backends}
+\subsection{Shared Pipeline and Model-Specific Backends} \label{app:model_backends}
+The same command-line interface starts experiments for both model families. For each experiment, the code selects inputs, initializes random seeds, and records run metadata. It saves results using consistent directory and file names so later analyses can find them. Generation and scoring use separate procedures for each model family.
 
-One command-line interface applies the common rules for input selection and seed initialization, records run metadata, and dispatches each request to the relevant experiment. Saved results follow shared path and naming conventions so that subsequent analyses can identify their inputs. This keeps record handling and analysis consistent while preserving the different computations required by the two models.
+The experiment code calls model-specific adapters to generate and score text. The AR adapter generates text from left to right and computes the continuation's negative log-likelihood (NLL). The \llada{} adapter uses iterative masked generation and estimates reconstruction loss from sampled masking patterns. The probing code extracts hidden states directly from the models without using these adapters.
 
-For experiments that generate or score sequences, a model adapter connects this common interface to each model's own operations. The AR adapter invokes left-to-right generation and exact continuation NLL. The LLaDA adapter invokes iterative masked generation and Monte Carlo reconstruction scoring. The probing experiments use a separate path because they extract hidden states rather than continuations or sequence scores.
+For autoregressive ranking, the scorer uses the prompt as context and locates the continuation boundary in tokens. It tokenizes the prompt alone and the prompt with the continuation attached, since appending text can change the tokenization at the boundary. The scorer starts counting losses at the first token that differs between the two sequences. If the prompt tokens are unchanged, it starts immediately after them.
 
-The LLaDA generation backend divides a requested continuation into blocks of 16 tokens and distributes the reverse updates across those blocks. If fewer updates than blocks are requested, one block spans the complete continuation so that every position can still be updated. The backend suppresses the end-of-sequence token during iterative unmasking; sentence-boundary processing is applied after generation. These choices belong to the LLaDA backend rather than to the sampling controls shared by both models.
+The \llada{} backend normally groups continuation tokens into consecutive blocks of 16. It divides the requested reverse-update budget \(T\) by the number of blocks and rounds down to a whole number of updates per block. If \(T\) is smaller than the number of 16-token blocks, the backend treats the entire continuation as one block. At each update, the backend selects positions to fill by the probabilities of their sampled tokens, excluding positions in later blocks. It suppresses the end-of-sequence token during generation. When an experiment requires a single-sentence continuation, sentence-boundary processing takes place after generation.
 
-Model execution is separated from downstream analysis. Long-running commands save continuation pools and sequence scores as they are produced, and the principal generation commands can resume an incomplete run. Filtering, aggregation, bootstrap resampling, and figure generation then operate on the saved outputs without invoking the models again. Automated tests cover deterministic components such as command routing, output schemas, control construction, and metric calculations.
+The \llada{} backend scales differences between logits by \(0.95\) before converting them to probabilities. Before filtering, this has the same effect as dividing the nominal temperature by \(0.95\): the distribution becomes slightly less concentrated. When both filters are active, the backend first keeps the top-\(k\) tokens and renormalizes their probabilities. The top-\(p\) filter then keeps tokens in descending probability order as long as their cumulative probability does not exceed \(p\). Unlike standard nucleus sampling, it excludes the token that crosses the threshold, unless that token is the most probable one, which is always kept.
+
+The ranking runs use \(p=1\), so neither backend applies top-\(p\) filtering. In the more concentrated coverage setting, both use \(p=0.9\), but their different rules for the token that crosses the threshold can leave different sets of candidates. The \llada{} backend scales the logits in both settings, even when top-\(p\) filtering is disabled.
+
+The sampling logic is the same across the available repository revisions from March 2026 through the archived experiment revision. The run metadata record the nominal sampling settings but not the backend commit. The metadata alone therefore cannot identify the exact revision used for any given archived run.
+
+The generation and scoring commands save generated texts and sequence scores as they run. The main generation commands can resume incomplete runs. Later analyses use the saved outputs to select continuations, calculate metrics and bootstrap intervals, and produce figures without rerunning model inference. Automated tests check command routing, output formats, the construction of controls, and metric calculations.
 
 \subsection{Module Organization}
-
-All entry points are exposed through \path{src/ambient/cli.py}. The remaining paths in this subsection are relative to \path{src/ambient/}. Model loading and backend selection are centralized in \path{modeling.py}; \path{adapters.py} provides the shared generation and scoring interface, and \path{llada_loader.py} contains LLaDA-specific loading support. The experiment modules are organized as follows:
+The command-line entry points are defined in \path{src/ambient/cli.py}. All other paths in this subsection are relative to \path{src/ambient/}. The module \path{modeling.py} handles shared model loading and backend selection. The module \path{adapters.py} connects the experiments to model-specific generation and scoring, and \path{llada_loader.py} implements \llada{} loading and generation. The list groups the remaining modules by their role in the evaluation.
 
 \begin{itemize}
     \item \textbf{Reading ranking and generation quality:}\\
     \path{evaluation/run_ambient_experiments.py}\\
+    Generates and scores candidate continuation pools.\\
     \path{evaluation/task1_compute_results_metrics.py}\\
+    Calculates ranking metrics from saved summaries.\\
     \path{evaluation/task2_semantic_diversity.py}\\
-    These modules generate, aggregate, and evaluate the continuation pools produced from each candidate text.
+    Measures embedding spread, perplexity, and lexical overlap in the saved continuations.
     \item \textbf{Free-continuation coverage:}\\
     \path{generation/task3_reading_coverage.py}\\
+    Generation entry point; imports \texttt{run} from\\
+    \path{generation/task3_silhouette_generate.py}.\\
     \path{evaluation/task3_reading_coverage.py}\\
-    These entry points call the existing implementations in\\
-    \path{generation/task3_silhouette_generate.py} and\\
-    \path{evaluation/task3_silhouette_evaluate.py}.
-    \item \textbf{Probing controls:}\\
+    Evaluation entry point; imports \texttt{run} from\\
+    \path{evaluation/task3_silhouette_evaluate.py}.\\
+    The evaluator computes the embedding-based and NLI-based measures.
+    \item \textbf{Supporting analyses of hidden states:}\\
     \path{evaluation/task4_linear_probing.py}\\
+    Extracts hidden states, evaluates linear probes with cross-validation grouped by original AMBIENT example, and calculates the adapted spectral entropy measure.\\
     \path{visualization/task4_layerwise.py}\\
-    The first module implements hidden-state extraction, grouped probing, and spectral analysis; the second creates the layerwise figure.
-    \item \textbf{Reading-score profiles:}\\
+    Plots the layerwise probe and entropy results.
+    \item \textbf{Reading-score profiles:}\\*
     \path{generation/task5_sequential_commitment.py}\\
+    Profile construction; imports \texttt{run} from\\
+    \path{generation/task5_temporal_semantic_commitment.py}.\\
     \path{evaluation/task5_commitment_metrics.py}\\
+    Summary measures; imports \texttt{run} from\\
+    \path{evaluation/task5_compute_decay_metrics.py}.\\
     \path{visualization/task5_commitment_plots.py}\\
-    These entry points call the existing profile, metric, and plotting modules in\\
-    \path{generation/task5_temporal_semantic_commitment.py},\\
-    \path{evaluation/task5_compute_decay_metrics.py}, and\\
+    Profile plots; imports \texttt{run} from\\
     \path{visualization/task5_plot_decay.py}.
     \item \textbf{Prompted explanation:}\\
     \path{generation/task6_disambiguation.py}\\
+    Generates explanations with the instruction-tuned models and selects the response lines for judging.\\
     \path{evaluation/task6_evaluation.py}\\
-    These modules implement explicit disambiguation and blind judging.
-    \item \textbf{Saved-output analyses:}\\
+    Presents the response excerpts in randomized order without model names, parses the judge's verdicts, and tallies its choices.
+    \item \textbf{Additional analyses:}\\
     \path{evaluation/task1_ranking_robustness.py}\\
+    Runs ranking robustness checks using saved results.\\
     \path{evaluation/task_dataset_disambiguation_similarity.py}\\
+    Compares annotated readings and distractors using text embeddings and shared vocabulary.\\
     \path{evaluate_example_dirs.py}\\
-    These modules recompute checks without model inference.
+    Summarizes continuation lengths and verifies stored token counts against counts recomputed with the corresponding tokenizer.
 \end{itemize}
 
 \subsection{Continuation-Pool Balancing}
 \label{app:pool_balancing}
+For each ranking record, the implementation first removes empty responses from every candidate pool. If any pool is then empty, the record is not scored. Otherwise, all candidates use the same count \(m\): the smaller of the requested count \(N\) and the size of the smallest pool after empty responses have been removed.
 
-The reading-ranking implementation removes empty responses before balancing the candidate pools. The retained count \(m\) is the smaller of the requested continuation count \(N\) and the size of the smallest pool. If any pool is empty, scoring is skipped for that item. For each candidate, the implementation counts distinct texts to choose the sampling method: with at least \(m\) distinct texts, it draws \(m\) entries from the original list without replacement; otherwise, it draws with replacement. The original list retains repeated occurrences, so different entries can contain the same text even when drawn without replacement. A fixed candidate-specific seed makes the selection reproducible.
+The implementation draws \(m\) entries from each pool. It samples without replacement if the pool contains at least \(m\) distinct texts, and with replacement otherwise. Repeated generations of the same text remain separate entries, so even a draw without replacement can include the same text more than once. The run seed, record identifier, and candidate determine the seed for each draw.
 
 \subsection{Reconstruction-Scoring Schedule}
 \label{app:mask_schedule}
+For reading ranking, the \llada{} scorer follows the official implementation's masking schedule and weights each masked-token loss by the inverse of the masked fraction \cite{nie2025llada,llada_scoring_code}. The local implementation handles AMBIENT prompts and continuations and uses their texts to derive a reproducible seed for mask selection. All requested values of \(K\) share one sequence of masking patterns: the estimate at \(K\) averages the losses from the first \(K\) patterns. The local scorer returns the reconstruction loss defined in Section~\ref{subsec:unified_arch}, whereas the upstream function returns the negative of its loss estimate.
 
-The masking schedule and inverse-mask-fraction weighting follow the official LLaDA scoring implementation \cite{nie2025llada,llada_scoring_code}. The local version adapts prompt and continuation handling to AMBIENT, uses text-derived seeds for reproducible masks, and records intermediate estimates for several \(K\) values from one sequence of samples. It reports the averaged prediction loss as a positive loss quantity; the upstream function returns its negative. These adaptations preserve the underlying reconstruction estimator.
+A scoring batch contains \(B\) copies of a continuation of length \(L\) tokens. The scorer draws the first copy's mask count uniformly from \(\{1,\ldots,L\}\). For the other copies, it adds successive multiples of \(L/B\) to that count, rounds to whole tokens, and wraps back into the range from one to \(L\). With \(L=8\), \(B=4\), and an initial count of three, this gives mask counts of three, five, seven, and one. The scorer then uses a separate seeded random permutation for each copy to select which positions to mask. The batch size \(B\) determines the spacing of mask counts within a batch, while \(K\) is the total number of masking patterns used in the reconstruction estimate.
 
-For a continuation of \(L\) tokens, each scoring batch contains \(B\) masked copies. The first mask count is sampled uniformly from \(\{1,\ldots,L\}\). Successive copies advance from this count in steps of \(L/B\); each count is rounded and wrapped into the range from \(1\) to \(L\). For example, with \(L=8\), \(B=4\), and a first count of 3, the four copies mask 3, 5, 7, and 1 tokens. A separate seeded permutation chooses the masked positions in each copy. Batch size therefore determines both computational grouping and the spacing of mask counts within a batch, while \(K\) specifies the total number of patterns averaged.
-
-\subsection{Output Artifacts}
-
-Table~\ref{tab:artifact-manifest} maps each thesis component to its authoritative saved artifacts under \texttt{results/}.
+\subsection{Saved Results and File Locations}
+Table~\ref{tab:artifact-manifest} lists where to find saved generations, score summaries, and reading-score profiles under \path{results/}. For the ranking continuation pools, it gives the paths where the files will be available after restoration from the separate data release (Appendix~\ref{app:recovered_ranking_archive}).
 
 \begin{table}[htbp]
     \centering
@@ -462,30 +596,58 @@ Table~\ref{tab:artifact-manifest} maps each thesis component to its authoritativ
     \setlength{\tabcolsep}{4pt}
     \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}X@{}}
         \toprule
-        Component & Authoritative artifact location \\
+        Component & Result files and locations \\
         \midrule
-        Reading ranking & \path{results/llama8b-n100/}; \path{results/llada8b-n10-d*/}; \path{results/robustness/task1/} \\
-        Generation quality & \path{task2_semantic_metrics*.json} within the reading-ranking run directories; \path{results/robustness/task2_external_ppl/} \\
-        Free-continuation coverage & \path{results/task3/no_trailing_quotes/}; robustness variants under \path{results/robustness/task3_*} \\
-        Probing experiments & \path{results/task4/layerwise_probe_results_with_vne_controls.json} \\
-        Reading-score profiles & \path{results/task5/llama.json}, \path{results/task5/llada.json}, and \path{results/task5/*_metrics.json} \\
-        Prompted explanation & \path{results/task6/llama8b_n1.json} and \path{results/task6/llada8b_n1.json}; judge aggregate retained with the archived completed run \\
+        Reading ranking & Run summaries: \path{results/llama8b-n100/}, \path{results/llama8b-n100-t2.0/}, and \path{results/llada8b-n10-d*/}. Original continuations and individual scores are restored to each run's \path{example_dirs/} from the separate release (Section~\ref{app:recovered_ranking_archive}). Robustness results: \path{results/robustness/task1/}. \\
+        Generation quality & Original texts in the restored ranking pools. Aggregate metrics: \path{task2_semantic_metrics*.json} within the ranking runs and \path{results/robustness/task2_external_ppl/}. \\
+        Free-continuation coverage & \path{results/task3/no_trailing_quotes/}; robustness variants under \path{results/robustness/task3_*}. \\
+        Supporting analyses of hidden states & Probe and spectral results: \path{results/task4/layerwise_probe_results_with_vne_controls.json}. \\
+        Reading-score profiles & Original profiles: \path{results/task5/}. Summaries for distinct target texts, selection manifest, and comparisons with all archived examples: \path{results/robustness/task5_distinct_targets/}. \\
+        Prompted explanation & Raw and processed responses: \path{results/task6/llama8b_n1.json} and \path{results/task6/llada8b_n1.json}. The original run's console output retained the judge totals but not the individual decisions. \\
         \bottomrule
     \end{tabularx}
-    \caption{Artifact manifest for the results reported in the thesis.}
+    \caption{Where to find the results used in the thesis. The ranking continuation pools and individual scores are available separately and must be restored to the listed run directories. An asterisk marks a wildcard in a file or directory name.}
     \label{tab:artifact-manifest}
 \end{table}
 
-The generation-quality analysis reuses the continuation pools from the ranking experiment. The coverage robustness checks likewise reuse generations when only the encoder, NLI classifier, or threshold changes. For prompted explanation, the judge totals of 501 to 42 were retained from the completed run's console output; current reruns also write item-level decisions and aggregates to JSON. The commit cited at the beginning of this section fixes the code and tracked artifacts used for the thesis.
+The quality analysis uses continuations from the ranking experiment. The coverage checks that vary the sentence encoder, NLI classifier, or entailment threshold use the same free continuations as the main coverage analysis. Only the evaluation changes in these checks, not the generated texts.
+
+The reported judge totals of 501 to 42 come from the original run's console output. The current implementation can save both individual decisions and totals to JSON, but a rerun would record new judgments, not recover the original decisions.
+
+The original reading-score profiles are available in the archived experiment revision. For the reanalysis that excludes examples with identical target texts, the selection manifest lists the retained example IDs, hashes of the source files and analysis code, and the software versions used.
+
+\FloatBarrier
+\subsection{Ranking Data Archive}
+\label{app:recovered_ranking_archive}
+The \href{https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103}{ranking data release} contains the original continuation pools and final per-continuation scores for the nine ranking runs. The scores support checks with matched continuation counts and different filters. The saved texts suffice to recalculate the generation-quality measures without running the models again.
+
+The archive \path{ranking-originals-20261103T001428Z.tar.gz} covers seven \llada{} runs (\(T\in\{2,4,8,16,32,64,128\}\)) and two \llama{} runs (temperatures \(1.0\) and \(2.0\), each with \(N=100\) continuations per candidate). Every run has a directory for each of the 543 original ambiguous AMBIENT examples. For \llada{}, the archive includes per-continuation scores at \(K=256\) only, whereas the run summaries cover all eight tested reconstruction budgets. The release also supplies a SHA-256 checksum file and the restoration script used in Appendix~\ref{app:commands}.
+
+The recovery checks compared the number of continuations and mean scores for each candidate with the archived summaries. As a spot check, the first three archived matched-count replicates per run were reproduced from the restored files. The procedure and results are documented under \path{results/robustness/ranking_archive_recovery/}.
+
+The archive has one directory per original AMBIENT example, even when the summary has separate entries for an ambiguous premise and hypothesis. In those cases, the restored pools match the last summary entry, so the archive does not preserve both sets of continuations in full. One directory also retains a candidate file from an earlier entry. The original robustness analysis reads that file too, as documented in the recovery notes.
 
 \FloatBarrier
 
 \section{Representative Reproduction Commands}
 \label{app:commands}
+The commands in this appendix use Bash syntax and should be run from the repository root. The examples set \texttt{PYTHONPATH=src} where needed and show selected configurations. To repeat a full sweep, use the settings in Section~\ref{sec:methodology}. The numerical results in the thesis are based on the archived files.
 
-The commands below are representative workstation invocations, not a single exhaustive reproduction script. They assume execution from the repository root with \texttt{PYTHONPATH=src}. A complete sweep repeats the relevant command over the model names, prompt conditions, reverse-update values, Monte Carlo budgets, and output paths reported in the methodology. Exact reruns may differ slightly across hardware and library versions, so the serialized result files remain the authoritative basis for the analysis.
+Generation commands produce new model outputs. Evaluation commands instead use saved outputs, scores, or summaries, depending on the analysis. Any evaluation that needs the original ranking continuation pools requires restoring them first. Use a separate working copy or a different output location to avoid overwriting archived results.
+
+Download the ranking archive from the release linked in Appendix~\ref{app:recovered_ranking_archive}. If the restoration script is missing from your checkout, place the copy supplied with the release in \path{scripts/}. Run the command below from the repository root, replacing the example path with the path to the downloaded archive. The script verifies the archive's SHA-256 checksum and copies only missing files into the ranking runs' \path{example_dirs/} directories. It stops if an existing file differs from the archived copy or an archive path falls outside the permitted locations. Add \texttt{--check} to verify that all expected files are present and match the archive without writing anything.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+python scripts/restore_ranking_archive.py \
+  /path/to/ranking-originals-20261103T001428Z.tar.gz
+\end{lstlisting}
+\end{minipage}
 
 \subsection{Reading Ranking and Generation Quality}
+The \texttt{task1 run} examples generate and score continuations for two \llama{} temperatures and one \llada{} setting. The \texttt{task1 metrics} examples calculate ranking metrics from saved summary files. The \texttt{task2 evaluate} examples instead use the individual continuation files restored from the ranking archive. They use \llama{} and Pythia, respectively, as reference models for perplexity.
+
+The examples use the archived run paths so that each command can be matched to its saved results. Rerun the analyses in a separate working copy to leave the archive unchanged. For a fresh \texttt{task1 run}, choose an unused directory with \texttt{--output-dir}. The command can resume a run from an existing directory.
 \begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task1 run \
   --data-path data/test_baked.jsonl \
@@ -529,13 +691,26 @@ PYTHONPATH=src python src/ambient/cli.py task1 run \
   --top-p 1.0 \
   --top-k 0 \
   --output-dir results/llama8b-n100-t2.0
+\end{lstlisting}
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task1 metrics \
   results/llama8b-n100/summary.jsonl
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task1 metrics \
   results/llada8b-n10-d2/summary_mc256.jsonl
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --model-dirs results/llama8b-n100 results/llama8b-n100-t2.0 \
     results/llada8b-n10-d2 results/llada8b-n10-d4 \
@@ -546,7 +721,12 @@ PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --ppl-batch-size 16 \
   --embed-model all-MiniLM-L6-v2 \
   --use-4bit
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --model-dirs results/llama8b-n100 results/llama8b-n100-t2.0 \
     results/llada8b-n10-d2 results/llada8b-n10-d4 \
@@ -560,9 +740,12 @@ PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --output-suffix pythia410m_ppl_all \
   --use-4bit
 \end{lstlisting}
+\end{minipage}
 
 \subsection{Free-Continuation Coverage}
-The displayed generation commands show the ambiguous-prompt runs. The disambiguated-control runs use the same commands with \texttt{--prompt-type} set to \path{disambiguated_control} and corresponding output filenames. The evaluation command is run once for each resulting model and prompt-condition file. Stricter sampling uses temperature \(=0.8\), top-\(p=0.9\), and top-\(k=50\). The primary whitespace prompt is selected by \texttt{--prompt-mode raw}; replacing it with \texttt{raw\_quote} reproduces the opening-quotation-mark ablation in Table~\ref{tab:app-task3-prompt-format}.
+The generation examples use ambiguous prompts for both models. To generate from a disambiguated control prompt instead, set \texttt{--prompt-type} to \texttt{disambiguated\_control} and use a different \texttt{--output-path}. Run the evaluation separately for each model and prompt condition, passing the corresponding generation file as \texttt{--results-path}.
+
+For the more concentrated sampling condition, set \texttt{--temperature 0.8}, \texttt{--top-p 0.9}, and \texttt{--top-k 50}. For the separate prompt-format check in Table~\ref{tab:app-task3-prompt-format}, use \texttt{--prompt-mode raw\_quote} instead of \texttt{raw}. Both modes append a space to the input sentence; \texttt{raw\_quote} adds an opening quotation mark after that space.
 \begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --model-family llama \
@@ -578,7 +761,11 @@ PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --top-p 1.0 \
   --top-k 0 \
   --output-path results/task3/no_trailing_quotes/llama8b_ambiguous.json
+\end{lstlisting}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --model-family llada \
   --model-name llada8b \
@@ -595,17 +782,25 @@ PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --top-p 1.0 \
   --top-k 0 \
   --output-path results/task3/no_trailing_quotes/llada8b_ambiguous.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task3 evaluate \
   --results-path results/task3/no_trailing_quotes/llama8b_ambiguous.json \
   --embed-model all-MiniLM-L6-v2 \
   --nli-model roberta-large-mnli \
   --nli-thresholds argmax \
-  --nli-batch-size 16
+  --nli-batch-size 16 \
+  --artifact-policy keep \
+  --duplicate-policy keep
 \end{lstlisting}
+\end{minipage}
 
-\subsection{Probing Controls and Reading-Score Profiles}
-The probing command uses the legacy CLI value \path{side_reconstructed} for the single-side disambiguated condition described in the thesis. It appears here only because the executable interface retains that identifier.
+\subsection{Supporting Analyses of Hidden States and Reading-Score Profiles}
+The \texttt{task4 evaluate} command runs the hidden-state analyses, including probing on unambiguous NLI pairs and the spectral replacement controls. The two \texttt{--dataset-modes} values, \texttt{side\_reconstructed} and \texttt{fully\_disambiguated}, select the single-side and fully disambiguated probing conditions, respectively.
 \begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task4 evaluate \
   --data-path data/test_baked.jsonl \
@@ -618,9 +813,16 @@ PYTHONPATH=src python src/ambient/cli.py task4 evaluate \
   --dataset-modes side_reconstructed fully_disambiguated \
   --probe-control-modes unambiguous_length_matched \
   --vne-input-mode sentence_only \
-  --vne-control-conditions distractor_reading random_matched_reading \
+  --vne-control-conditions distractor_rewrite random_matched_rewrite \
   --output-path results/task4/layerwise_probe_results_with_vne_controls.json
+\end{lstlisting}
 
+The \texttt{task5 generate} examples produce new 21-point profiles for gold readings on the original 543 AMBIENT examples, before the exclusion described below. For \llama{}, each step after the initial point adds one greedily generated token to the scoring context. For \llada{}, the requested masked fraction decreases, but at least one token per target stays masked. \llada{} uses \(K=128\) reconstruction samples per target at each point.
+
+In both commands, \texttt{--max-examples 580} caps the number of selected examples; it does not specify the final count.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --data-path data/test_baked.jsonl \
   --model-family llama \
@@ -631,7 +833,12 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --seed 42 \
   --condition gold_disambiguation \
   --output-path results/task5/llama.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --data-path data/test_baked.jsonl \
   --model-family llada \
@@ -644,7 +851,13 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --seed 42 \
   --condition gold_disambiguation \
   --output-path results/task5/llada.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+The \texttt{task5 metrics} command summarizes the saved profiles and computes bootstrap confidence intervals for each model's metrics. It also reports paired differences (\llada{} minus \llama{}) with bootstrap intervals based on examples with valid profiles for both models.
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task5 metrics \
   --llama-file results/task5/llama.json \
   --llada-file results/task5/llada.json \
@@ -653,8 +866,22 @@ PYTHONPATH=src python src/ambient/cli.py task5 metrics \
   --seed 42 \
   --output-path results/task5/task5_decay_metrics.json
 \end{lstlisting}
+\end{minipage}
+\par
+
+\noindent\begin{minipage}{\linewidth}
+The reanalysis reads the archived profiles for both models in all three target conditions: gold readings, distractor, and cross-instance matched. It excludes the 11 examples whose two gold target texts match after trimming surrounding whitespace. It uses the same 532 examples for both models in every condition. Without running either model again, the script recalculates summary measures and bootstrap intervals, redraws the mean-profile figure, and records the retained IDs and source-file hashes. The example writes to separate paths to preserve the archived analysis and thesis figure.
+\begin{lstlisting}
+PYTHONPATH=src python -m ambient.evaluation.task5_distinct_target_reanalysis \
+  --source-dir results/task5 \
+  --output-dir results/task5_rerun \
+  --bootstrap-reps 5000 --ci-level 95 --seed 42 \
+  --figure-path results/task5_rerun/mean_profiles.png
+\end{lstlisting}
+\end{minipage}
 
 \subsection{Prompted Ambiguity Explanation}
+The two \texttt{task6 generate} examples save the instruction-tuned models' full responses and the lines selected for judging. The \texttt{task6 judge} command reads those excerpts and compares them using a separate language model. The example paths keep new outputs separate from the archive. To judge the archived responses without regenerating them, point the two input options to the files under \path{results/task6/}; the command still produces new judgments. Appendix~\ref{app:prompts} gives the prompts and explains how the excerpts are selected.
 \begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task6 generate \
   --model-family llama \
@@ -665,8 +892,15 @@ PYTHONPATH=src python src/ambient/cli.py task6 generate \
   --num-continuations 1 \
   --batch-size 25 \
   --seed 42 \
-  --output-path results/task6/llama8b_n1.json
+  --temperature 1.0 \
+  --top-p 1.0 \
+  --top-k 0 \
+  --output-path results/task6_rerun/llama8b_n1.json
+\end{lstlisting}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task6 generate \
   --model-family llada \
   --model-name llada8b \
@@ -678,33 +912,51 @@ PYTHONPATH=src python src/ambient/cli.py task6 generate \
   --diffusion-steps 128 \
   --cfg-scale 0.0 \
   --seed 42 \
-  --output-path results/task6/llada8b_n1.json
+  --temperature 1.0 \
+  --top-p 1.0 \
+  --top-k 0 \
+  --output-path results/task6_rerun/llada8b_n1.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task6 judge \
-  --llada-file results/task6/llada8b_n1.json \
-  --llama-file results/task6/llama8b_n1.json \
+  --llada-file results/task6_rerun/llada8b_n1.json \
+  --llama-file results/task6_rerun/llama8b_n1.json \
   --judge-model meta-llama/Meta-Llama-3.1-70B-Instruct \
   --seed 42 \
-  --output-path results/task6/judge_evaluation.json
+  --output-path results/task6_rerun/judge_evaluation.json
 \end{lstlisting}
+\end{minipage}
+\par
 
 \subsection{Robustness and Diagnostic Commands}
-The following commands show the read-only robustness analyses used for the appendix tables. The coverage commands should be repeated for both models and both prompt conditions. In the profile command, replacing the condition \path{distractor_reading} with the legacy CLI identifier \path{random_matched_reading} produces the cross-instance matched control.
+The commands below cover dataset analysis, continuation diagnostics, robustness checks, and generation of the profile controls. The ranking-robustness command can read the saved run summaries without restoring the archive. Matched-count subsampling and filter-sensitivity checks also need the individual continuation files. If no example data can be loaded for a run, the command warns and skips those checks for that run.
+
 \begin{lstlisting}[basicstyle=\footnotesize\ttfamily,lineskip=-0.2pt]
+# Compare readings and distractors using one sentence or the full NLI pair.
 PYTHONPATH=src python src/ambient/cli.py dataset disambiguation-similarity \
   --data-path data/test_baked.jsonl \
   --embed-model all-MiniLM-L6-v2 \
   --batch-size 128 \
-  --seed 42
+  --seed 42 \
+  --output-json results/d5_rerun/reading_similarity_summary.json \
+  --output-csv results/d5_rerun/reading_similarity_examples.csv \
+  --output-agg-csv results/d5_rerun/reading_similarity_aggregates.csv
 
+# Inspect continuation lengths and verify saved token counts.
+# Requires restored continuation files and the model tokenizers.
 PYTHONPATH=src python src/ambient/cli.py diagnostics continuation-lengths \
   --roots results/llama8b-n100 results/llama8b-n100-t2.0 \
     results/llada8b-n10-d2 results/llada8b-n10-d4 \
     results/llada8b-n10-d8 results/llada8b-n10-d16 \
     results/llada8b-n10-d32 results/llada8b-n10-d64 \
     results/llada8b-n10-d128 \
-  --output-dir results/diagnostics/continuation_lengths
+  --output-dir results/d5_rerun/continuation_lengths
 
+# Restore the ranking archive before matched-count/filter analyses.
 PYTHONPATH=src python src/ambient/cli.py robustness task1-ranking \
   --run-dirs results/llama8b-n100 results/llama8b-n100-t2.0 \
     results/llada8b-n10-d2 results/llada8b-n10-d4 \
@@ -715,30 +967,57 @@ PYTHONPATH=src python src/ambient/cli.py robustness task1-ranking \
   --bootstrap-reps 5000 \
   --subsample-n 10 \
   --subsample-reps 1000 \
-  --output-dir results/robustness/task1
+  --output-dir results/d5_rerun/task1_ranking
+\end{lstlisting}
 
+The three coverage checks reuse the same saved continuations. They switch to MPNet for embedding-based coverage, vary the entailment threshold with RoBERTa, or replace RoBERTa with DeBERTa. The examples use the \llada{} continuations from ambiguous prompts. For each other model and prompt combination, change \texttt{--results-path} and choose a distinct \texttt{--output-path}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily,lineskip=-0.2pt]
 PYTHONPATH=src python src/ambient/cli.py task3 evaluate \
   --results-path results/task3/no_trailing_quotes/llada8b_ambiguous.json \
   --embed-model all-mpnet-base-v2 \
   --skip-nli \
-  --output-path results/task3/no_trailing_quotes/llada8b_ambiguous_mpnet.json
+  --artifact-policy keep \
+  --duplicate-policy keep \
+  --output-path results/d5_rerun/llada8b_ambiguous_mpnet.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily,lineskip=-0.2pt]
 PYTHONPATH=src python src/ambient/cli.py task3 evaluate \
   --results-path results/task3/no_trailing_quotes/llada8b_ambiguous.json \
   --embed-model all-MiniLM-L6-v2 \
   --nli-model roberta-large-mnli \
   --nli-thresholds argmax,0.5,0.7,0.9 \
   --nli-batch-size 16 \
-  --output-path results/robustness/task3_llada_roberta_thresholds.json
+  --artifact-policy keep \
+  --duplicate-policy keep \
+  --output-path results/d5_rerun/llada8b_ambiguous_roberta_thresholds.json
+\end{lstlisting}
+\end{minipage}
+\par\smallskip
 
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily,lineskip=-0.2pt]
 PYTHONPATH=src python src/ambient/cli.py task3 evaluate \
   --results-path results/task3/no_trailing_quotes/llada8b_ambiguous.json \
   --embed-model all-MiniLM-L6-v2 \
   --nli-model microsoft/deberta-large-mnli \
   --nli-thresholds argmax \
   --nli-batch-size 16 \
-  --output-path results/task3/no_trailing_quotes/llada8b_ambiguous_deberta.json
+  --artifact-policy keep \
+  --duplicate-policy keep \
+  --output-path results/d5_rerun/llada8b_ambiguous_deberta.json
+\end{lstlisting}
+\end{minipage}
+\par
 
+\noindent\begin{minipage}{\linewidth}
+The two \texttt{task5 generate} commands produce distractor-control profiles, one for each model. The \texttt{task5 metrics} command summarizes those files without running either model again. For the cross-instance matched control, set \texttt{--condition} to \path{random_matched_reading} in both generation commands. In the filenames for generation outputs, metric inputs, and the metric report, replace \path{distractor_rewrite} with \path{random_matched_rewrite}. The examples keep the filenames expected by the distinct-target reanalysis but write to \path{results/d5_rerun/} to preserve the archive.
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily,lineskip=-0.2pt]
 PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --data-path data/test_baked.jsonl \
   --model-family llama \
@@ -746,7 +1025,7 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --model-id meta-llama/Meta-Llama-3.1-8B \
   --max-examples 580 --max-steps 20 --seed 42 \
   --condition distractor_reading \
-  --output-path results/task5/llama8b_distractor_reading.json
+  --output-path results/d5_rerun/llama8b_distractor_rewrite.json
 
 PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --data-path data/test_baked.jsonl \
@@ -756,12 +1035,13 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --max-examples 580 --max-steps 20 \
   --mc-num 128 --cfg-scale 0.0 \
   --seed 42 --condition distractor_reading \
-  --output-path results/task5/llada8b_distractor_reading.json
+  --output-path results/d5_rerun/llada8b_distractor_rewrite.json
 
 PYTHONPATH=src python src/ambient/cli.py task5 metrics \
-  --llama-file results/task5/llama8b_distractor_reading.json \
-  --llada-file results/task5/llada8b_distractor_reading.json \
+  --llama-file results/d5_rerun/llama8b_distractor_rewrite.json \
+  --llada-file results/d5_rerun/llada8b_distractor_rewrite.json \
   --bootstrap-reps 5000 --ci-level 95 --seed 42 \
-  --output-path results/task5/distractor_reading_metrics.json
+  --output-path results/d5_rerun/distractor_rewrite_metrics.json
 \end{lstlisting}
+\end{minipage}
 

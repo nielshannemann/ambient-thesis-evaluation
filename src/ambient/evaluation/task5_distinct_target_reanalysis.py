@@ -151,13 +151,13 @@ def save_gold_figure(records: dict[str, Any], ids: set[str], path: Path) -> None
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7.0, 3.5), constrained_layout=True)
-    for model, color, label in [("llama", "#1f77b4", "LLaMA"), ("llada", "#ff7f0e", "LLaDA")]:
+    for model, color, label in [("llama", "#1f77b4", "LLaMA-8B"), ("llada", "#ff7f0e", "LLaDA-8B")]:
         curves = interpolated_curves(records[model], ids)
         mean = curves.mean(axis=0)
         band = 1.96 * curves.std(axis=0) / np.sqrt(len(curves))
         ax.plot(range(101), mean, color=color, label=label, linewidth=2)
         ax.fill_between(range(101), np.maximum(0, mean - band), np.minimum(1, mean + band), color=color, alpha=0.15)
-    ax.set(xlim=(0, 100), ylim=(0, 0.42), xlabel="Model-specific progress (%)", ylabel="Score-balance entropy (bits)")
+    ax.set(xlim=(0, 100), ylim=(0, 0.42), xlabel="Model-specific progress (%)", ylabel="Mean entropy of reading weights (bits)")
     ax.set_xticks([0, 25, 50, 75, 100])
     ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4])
     ax.spines[["top", "right"]].set_visible(False)

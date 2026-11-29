@@ -19,9 +19,9 @@ interpreted as an ordering of evidential importance.
 | Thesis section | CLI | Main implementation |
 | --- | --- | --- |
 | Ranking Readings Against a Distractor | `task1 run`, `task1 metrics` | `evaluation/run_ambient_experiments.py`, `evaluation/continuation_evaluation_adapted.py`, `evaluation/task1_compute_results_metrics.py` |
-| Generation Quality and Ranking Reliability | `task2 evaluate` | `evaluation/task2_semantic_diversity.py` |
+| Generation Quality and Ranking Accuracy | `task2 evaluate` | `evaluation/task2_semantic_diversity.py` |
 | Reading Coverage in Free Continuations | `task3 generate`, `task3 evaluate` | `generation/task3_silhouette_generate.py`, `evaluation/task3_silhouette_evaluate.py` |
-| Supporting Probing Experiments | `task4 evaluate`, `plots task4` | `evaluation/task4_linear_probing.py`, `visualization/task4_layerwise.py` |
+| Supporting Analyses of Hidden States | `task4 evaluate`, `plots task4` | `evaluation/task4_linear_probing.py`, `visualization/task4_layerwise.py` |
 | Reading-Score Profiles | `task5 generate`, `task5 metrics`, `plots task5` | `generation/task5_temporal_semantic_commitment.py`, `evaluation/task5_compute_decay_metrics.py`, `visualization/task5_plot_decay.py` |
 | Prompted Ambiguity Explanation | `task6 generate`, `task6 judge` | `generation/task6_disambiguation.py`, `evaluation/task6_evaluation.py` |
 

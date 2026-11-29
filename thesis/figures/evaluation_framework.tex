@@ -11,26 +11,26 @@
             inner sep=3pt
         },
         shared/.style={box, fill=black!6, text width=0.80\textwidth},
-        primary/.style={box, fill=tab_blue!10, text width=0.245\textwidth, minimum height=1.18cm},
-        control/.style={box, fill=tab_orange!12, text width=0.245\textwidth, minimum height=1.02cm},
-        secondary/.style={box, fill=tab_green!10, text width=0.245\textwidth, minimum height=1.02cm},
+        primary/.style={box, fill=tab_blue!10, text width=0.245\textwidth, minimum height=1.50cm},
+        control/.style={box, fill=tab_orange!12, text width=0.245\textwidth, minimum height=1.50cm},
+        secondary/.style={box, fill=tab_green!10, text width=0.245\textwidth, minimum height=1.50cm},
         arrow/.style={->, thick}
     ]
-        \node[shared] (data) {\textbf{AMBIENT examples}\\ambiguous sentence, gold readings, NLI labels, and fixed distractor};
-        \node[shared, below=of data] (pipeline) {\textbf{Shared evaluation pipeline}\\shared prompts, output processing, metadata, seeds, and aggregation; model-specific generation and scoring};
+        \node[shared] (data) {\textbf{AMBIENT examples}\\ambiguous sentence, annotated readings, NLI labels, and fixed distractor};
+        \node[shared, below=of data] (pipeline) {\textbf{Common evaluation rules}\\matched prompts and evaluation rules within each comparison; model-specific generation and scoring};
 
         \node[primary, below=0.45cm of pipeline] (s3)
-            {\textbf{Free-continuation coverage}\\fix the ambiguous prompt; compare sampled outputs with the readings};
+            {\textbf{RQ2: Free-continuation coverage}\\fix the ambiguous prompt; compare sampled outputs with the readings};
         \node[primary, left=0.45cm of s3] (s1)
-            {\textbf{Reading ranking}\\vary the source candidate; rescore under the ambiguous input};
+            {\textbf{RQ1: Reading ranking}\\generate from each reading or distractor; rescore after the ambiguous input};
         \node[primary, right=0.45cm of s3] (s5)
-            {\textbf{Reading-score profiles}\\fix two readings; vary the AR prefix or diffusion mask ratio};
+            {\textbf{RQ3: Reading-score profiles}\\fix two readings; add context (LLaMA) or reveal target tokens (LLaDA)};
 
-        \node[control, below=0.45cm of s1] (s2)
-            {\textbf{Generation-quality control}\\perplexity, dispersion, copying, and artifacts};
         \node[control, below=0.45cm of s3] (s4)
-            {\textbf{Probing controls}\\linear probes and token-state geometry};
-        \node[secondary, below=0.45cm of s5] (s6)
+            {\textbf{Supporting analyses}\\\textbf{of hidden states}\\linear probes and token-state geometry};
+        \node[control] (s2) at (s1.center |- s4.center)
+            {\textbf{Generation quality}\\perplexity, dispersion, word overlap, and artifacts};
+        \node[secondary] (s6) at (s5.center |- s4.center)
             {\textbf{Prompted ambiguity}\\\textbf{explanation}\\instruction-following comparison};
 
         \node[shared, below=0.38cm of s4] (robust)
@@ -44,6 +44,6 @@
         \draw[arrow] (s1) -- node[midway, fill=white, inner sep=1pt,
             font=\scriptsize] {same pools} (s2);
     \end{tikzpicture}
-    \caption{Evaluation design. Each blue box states what is fixed and what changes in a primary experiment. Orange boxes are controls, and the green box is supplementary. The generation-quality control reuses the ranking pools; robustness checks apply across the suite.}
+    \caption{Evaluation design. The blue boxes show the three main experiments (RQ1--RQ3) and indicate what stays fixed and what changes in each. Orange boxes show supporting analyses, and the green box shows the supplementary experiment. The generation-quality analysis reuses the ranking pools. The bottom box lists checks used in different parts of the suite.}
     \label{fig:evaluation_framework}
 \end{figure}

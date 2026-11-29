@@ -26,9 +26,9 @@ original implementation. The thesis uses descriptive experiment names:
 | Thesis component | CLI entry point | Role |
 | --- | --- | --- |
 | Ranking Readings Against a Distractor | `ambient task1` | Generate from each reading and distractor, rescore the continuations, and aggregate ranking accuracy. |
-| Generation Quality and Ranking Reliability | `ambient task2` | Measure artifact rate, reference-model perplexity, embedding dispersion, and lexical overlap for the ranking continuations. |
+| Generation Quality and Ranking Accuracy | `ambient task2` | Measure artifact rate, reference-model perplexity, embedding dispersion, and lexical overlap for the ranking continuations. |
 | Reading Coverage in Free Continuations | `ambient task3` | Generate without a reading-specific prompt and compare the resulting pool with the annotated readings. |
-| Supporting Probing Experiments | `ambient task4` | Run grouped linear probes and token-state spectral analyses. |
+| Supporting Analyses of Hidden States | `ambient task4` | Run grouped linear probes and token-state spectral analyses. |
 | Reading-Score Profiles | `ambient task5` | Construct autoregressive prefix and diffusion mask-ratio profiles for two fixed readings. |
 | Prompted Ambiguity Explanation | `ambient task6` | Generate explicit explanations and evaluate them with an LLM judge. |
 

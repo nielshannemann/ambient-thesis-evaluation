@@ -21,8 +21,8 @@
             \draw[rounded corners=2pt, black!45] (-3.65,-1.70) rectangle (3.65,2.05);
             \node[font=\bfseries] at (0,1.72) {(a) Broad output spread};
 
-            \node[reading] (l-r1) at (-1.75,0.45) {$R_1$};
-            \node[reading] (l-r2) at (1.75,0.45) {$R_2$};
+            \node[reading] (l-r1) at (-1.75,0.45) {$g_1$};
+            \node[reading] (l-r2) at (1.75,0.45) {$g_2$};
             \draw[densely dashed, black!30] (0,-1.15) -- (0,1.20);
 
             \foreach \x/\y in {
@@ -39,15 +39,15 @@
             }
 
             \node[align=center, font=\footnotesize] at (0,-1.42)
-                {Continuations differ, but few are close to $R_2$.};
+                {No continuation is closest to $g_2$.};
         \end{scope}
 
         \begin{scope}[shift={(4.25,0)}]
             \draw[rounded corners=2pt, black!45] (-3.65,-1.70) rectangle (3.65,2.05);
             \node[font=\bfseries] at (0,1.72) {(b) Spread around both readings};
 
-            \node[reading] (r-r1) at (-1.75,0.45) {$R_1$};
-            \node[reading] (r-r2) at (1.75,0.45) {$R_2$};
+            \node[reading] (r-r1) at (-1.75,0.45) {$g_1$};
+            \node[reading] (r-r2) at (1.75,0.45) {$g_2$};
             \draw[densely dashed, black!30] (0,-1.15) -- (0,1.20);
 
             \foreach \x/\y in {
@@ -69,9 +69,9 @@
 
         \node[continuation] at (-3.15,-2.25) {};
         \node[anchor=west, font=\footnotesize] at (-2.96,-2.25) {generated continuation};
-        \node[reading, minimum size=0.58cm] at (1.25,-2.25) {$R$};
+        \node[reading, minimum size=0.58cm] at (1.25,-2.25) {$g$};
         \node[anchor=west, font=\footnotesize] at (1.58,-2.25) {annotated gold reading};
     \end{tikzpicture}
-    \caption{Schematic illustration of the coverage measures, not observed model output. Panel~(a) has broad spread but low MTC-Cos because no continuation is nearest to \(R_2\). Panel~(b) has clearer separation under the prescribed two-cluster partition and more balanced nearest-reading coverage. High MTC-NLI requires entailment support for each reading from a substantial share of the pool; those shares may come from different continuations. Embedding geometry alone does not establish this support.}
+    \caption{Schematic continuation pools, not observed model outputs. MTC-Cos is \(0\%\) in panel~(a), where all eight continuations are assigned to \(g_1\), and \(50\%\) in panel~(b), where each reading receives four assignments. The dashed line marks the nearest-reading boundary, not a fitted cluster partition. The schematic does not show entailment predictions.}
     \label{fig:reading_coverage_intuition}
 \end{figure}

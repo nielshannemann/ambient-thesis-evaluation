@@ -1,34 +1,36 @@
 \section{Methodology} \label{sec:methodology}
-The experiments examine three aspects of ambiguity handling: whether a model ranks the supplied readings ahead of a distractor, which readings its own continuations support, and how the scores of competing readings change as more context becomes available. Each experiment uses AMBIENT's annotations in a different way. The \textit{reading-ranking experiment} generates continuations from each reading and from the distractor, then scores them again after the ambiguous sentence. The \textit{free-continuation coverage experiment} instead generates directly from the ambiguous sentence and compares the outputs with the readings. Finally, the \textit{reading-score profile experiment} keeps two target readings fixed and tracks their scores as LLaMA receives more generated context or LLaDA receives more visible tokens of each reading.
+The three main experiments use AMBIENT's annotations in different ways: the readings provide prompts for ranking, references for evaluating free continuations, and fixed scoring targets for the reading-score profiles. The generation-quality analysis reuses the ranking continuation pools. The hidden-state analyses instead use representations extracted while the models process the inputs.
 
-Two control experiments help interpret the results by examining the quality of the generated text and the information available in the models' hidden states. A supplementary comparison asks the instruction-tuned models to explain two readings explicitly. The following sections introduce the dataset and shared procedures before describing each experiment. Figure~\ref{fig:evaluation_framework} provides an overview of their relationships.
+Only the supplementary explanation experiment uses instruction-tuned models; all other experiments use the base models. Figure~\ref{fig:evaluation_framework} shows how the main experiments, supporting analyses, and robustness checks fit together. The chapter starts with the AMBIENT data and shared settings before describing the individual procedures.
 
 \input{figures/evaluation_framework}
 
 \subsection{AMBIENT Dataset} \label{subsec:ambient_concept}
-AMBIENT supplies the ambiguous sentences and explicit readings used throughout the evaluation. This section explains how an annotated NLI pair becomes an input to the experiments, using one example that will recur in the later sections. It also examines how much the readings differ in meaning and wording, since these differences matter when interpreting the model scores.
+This section first shows what an AMBIENT example contains and how the data are prepared for the experiments. It then examines how similar the annotated readings are to one another. This matters when evaluating free continuations: if two readings share much of their wording, a continuation can resemble both even if it expresses only one.
 
 \subsubsection{Dataset Structure} \label{subsec:ambient_dataset_structure}
 
-AMBIENT casts ambiguity as a natural language inference (NLI) problem. Given a premise and a hypothesis, the relation is labeled as entailment, contradiction, or neutral \cite{bowman2015snli,williams2017broad}. If either sentence is ambiguous, that relation can depend on its interpretation. AMBIENT represents the alternative readings through explicitly disambiguated premise--hypothesis pairs. A \textit{gold reading} is an interpretation supplied by the benchmark with its disambiguated text and corresponding NLI label \cite{liu2023ambient}. The label describes the relation between the complete disambiguated premise and hypothesis, rather than a property of either sentence alone. These annotated readings serve as the fixed alternatives evaluated in the experiments.
+An ambiguous AMBIENT example contains the premise and hypothesis in their original wording. For each reading it annotates, AMBIENT supplies a version of the pair that makes the reading explicit, together with the NLI label for that version \cite{liu2023ambient}. An interpretation annotated in this way is called a \emph{gold reading}. The experiments use these readings as a reference without assuming that they exhaust all possible interpretations.
 
 \begin{samepage}
-A representative item with ambiguity in the premise has the following structure:
+In the music-school example below, only the premise is ambiguous. The two gold readings give different versions of that premise, but both keep the original hypothesis. The labels in parentheses give the NLI relation for each resulting pair. The final line shows the distractor, a separate comparison text used for ranking.
 \begin{quote}
 \textbf{Ambiguous premise:} I don't know how big the music school is. \\
 \textbf{Hypothesis:} I don't know how many people attend the music school. \\
-\textbf{Gold reading 1 (entailment):} I don't know how many people attend the music school. \\
-\textbf{Gold reading 2 (neutral):} I don't know how big the music school building is. \\
+\textbf{Disambiguated premise 1 (entailment):} I don't know how many people attend the music school. \\
+\textbf{Disambiguated premise 2 (neutral):} I don't know how big the music school building is. \\
 \textbf{Distractor:} I don't know how big the music library is.
 \end{quote}
-Here, \textit{big} can refer either to attendance or to the physical size of the building. Under the attendance reading, the premise entails the hypothesis. Under the building-size reading, the hypothesis is neither entailed nor contradicted, so the relation is neutral. This illustrates what premise-side ambiguity means in AMBIENT: changing the interpretation of one sentence can change the NLI label of the pair. Hypothesis-side ambiguity works analogously, with alternative versions of the hypothesis evaluated against the same premise. When both the premise and the hypothesis are marked as ambiguous, a supplied disambiguation may rewrite both sentences.
+Here, ``big'' can refer to how many people attend the school or how large its building is. Under the attendance reading, the rewritten premise says exactly what the hypothesis says, so the relation is entailment. The building-size reading, by contrast, leaves open whether the speaker knows how many people attend, so the relation is neutral. The distractor keeps much of the wording but changes what the sentence is about: it refers to the music library, not the music school. It is therefore not another reading of the original premise.
 \end{samepage}
 
-The music-library sentence illustrates the distractor used in the ranking experiment and selected controls. During data preparation, AMBIENT's published ConceptNet-assisted routine creates one distractor for each ambiguous premise or hypothesis, using a fixed random seed \cite{liu2023ambient,speer2017conceptnet}. It replaces a word in the ambiguous sentence to produce a related alternative outside the annotated readings. These distractors are stored with the evaluation data. Where an experiment uses a distractor, both models receive the same stored sentence.
+The same annotation scheme applies when only the hypothesis is ambiguous: each rewritten hypothesis is paired with the original premise. If both sentences are ambiguous, a gold reading may include rewrites of both.
 
-Across the full benchmark, AMBIENT contains 1,645 premise--hypothesis pairs, released as 100 development examples and 1,545 test examples \cite{liu2023ambient}. The experiments use the test file, which includes 543 pairs marked as ambiguous in at least one sentence. Table~\ref{tab:ambient-record-counts} summarizes the test examples used here.
+The experiments start from the 543 AMBIENT test examples marked as ambiguous in the premise, the hypothesis, or both. The full benchmark contains 1,645 premise--hypothesis pairs: 100 for development and 1,545 for testing \cite{liu2023ambient}. Among the 543 ambiguous examples, 518 have two gold readings, 8 have three, and 17 have four. The two readings in the music-school example have different NLI labels, but readings of the same example can also share a label. Appendix~\ref{app:ambient-reading-counts} reports how often this occurs.
 
-When an experiment examines one ambiguous sentence at a time, each of the 37 items with ambiguity in both sentences produces two records: one for the premise and one for the hypothesis. The resulting 580 \emph{side-specific records} thus represent the same 543 original items. The word \emph{side} refers throughout to the premise or hypothesis of an NLI pair.
+Some experiments work with individual ambiguous sentences rather than complete premise--hypothesis pairs. For these experiments, each sentence marked as ambiguous can be represented by its own \emph{side-specific record}. The music-school example contributes one record, for its premise. Each of the 506 examples with ambiguity in only one sentence contributes one record, while the 37 with ambiguity in both sentences contribute two each. The 543 original examples thus yield 580 records (Table~\ref{tab:ambient-record-counts}). Each record keeps the original example ID, so records from the same pair can still be linked.
+
+For the ranking experiment, each side-specific record also has a distractor, like the music-library sentence above. During data preparation, AMBIENT's procedure uses ConceptNet, a resource that records relations between concepts, to replace a word in the ambiguous sentence with a related one \cite{liu2023ambient,speer2017conceptnet}. The procedure uses a fixed random seed, and the resulting texts are stored before evaluation. This gives both models the same distractor for each ambiguous sentence.
 
 \begin{table}[htbp]
     \centering
@@ -36,82 +38,37 @@ When an experiment examines one ambiguous sentence at a time, each of the 37 ite
     \setlength{\tabcolsep}{6pt}
     \begin{tabularx}{0.82\textwidth}{@{}>{\raggedright\arraybackslash}Xr@{}}
         \toprule
-        Record category & Count \\
+        Examples and derived records & Count \\
         \midrule
-        All premise--hypothesis pairs in the released test file & 1,545 \\
-        Ambiguity in the premise only & 365 \\
-        Ambiguity in the hypothesis only & 141 \\
-        Ambiguity marked on both sides & 37 \\
-        Unique items with ambiguity on at least one side & 543 \\
-        Premise- or hypothesis-side records after expansion & 580 \\
+        All examples in the released test file & 1,545 \\
+        Examples with ambiguity in the premise only & 365 \\
+        Examples with ambiguity in the hypothesis only & 141 \\
+        Examples with ambiguity in both sentences & 37 \\
+        \textbf{Total ambiguous examples} & \textbf{543} \\
+        Derived side-specific records & 580 \\
         \bottomrule
     \end{tabularx}
-    \caption{AMBIENT records used in the thesis. The 580 side-specific records are an alternative representation of the 543 ambiguous items.}
+    \caption{AMBIENT test examples and the records derived for experiments that examine one ambiguous sentence at a time. The 580 records come from 543 original examples; examples with ambiguity in both sentences contribute two records.}
     \label{tab:ambient-record-counts}
 \end{table}
 
-The coverage and reading-score experiments compare alternatives within an item, so the number and label composition of the readings determine which comparisons are available. Most ambiguous items have two gold readings: 518 of the 543 items have two, 8 have three, and 17 have four. Taking every unordered pair of readings within an item yields 644 pairs. In 611 pairs, the readings lead to different NLI labels; 33 preserve the label. The benchmark therefore usually contrasts readings with different consequences for inference, although some distinct readings produce the same label for a particular premise--hypothesis pair.
+\subsubsection{Similarity Between Annotated Readings} \label{subsec:ambient_similarity}
+The two music-school readings differ in what ``big'' means, yet both contain ``I don't know how'' and ``the music school.'' A continuation about attendance can therefore share wording with the building-size reading without expressing it. To put the later coverage results in context, this analysis examines how similar the reference texts are before considering either model's continuations.
 
-\subsubsection{Descriptive Analysis of Reading Similarity} \label{subsec:ambient_similarity}
-In the music-school example, the two gold pairs share the hypothesis and much of the premise. How much does this shared wording make the readings resemble one another, and are they more similar to each other than to the distractor? A descriptive analysis addresses these questions through embedding distances and word overlap. It characterizes the evaluation inputs before either language model is applied.
+The analysis uses sentence embeddings and shared vocabulary to compare the gold readings of each example with one another and with the distractor. To see how much shared context contributes to similarity, it compares the texts in two views. The \emph{disambiguated-side view} includes only the rewritten versions of the sentence or sentences marked as ambiguous, while the \emph{complete-pair view} includes both the premise and the hypothesis. In the music-school example, the first view compares the rewritten premises alone; the second adds the same hypothesis to each.
 
-Two views separate the disambiguated sentence from the full NLI pair. The \textit{disambiguated-side view} contains the rewritten version of each sentence marked as ambiguous; the \textit{complete-pair view} includes both the premise and the hypothesis. Figure~\ref{fig:ambient_text_views} shows the distinction for the music-school example. Comparing the two views reveals how adding the unchanged hypothesis affects the measured similarity between its readings. For hypothesis-side items, the disambiguated-side view instead contains the rewritten hypothesis. When both original sentences are ambiguous, both rewritten sentences belong to that view.
+In the disambiguated-side view, the gold readings are closer to one another than to the distractor on average under both measures. Using the complete pairs lowers the mean distances under both measures. The mean embedding distance to the distractor is still larger than the distance between gold readings, but the two comparisons now show nearly the same word overlap. Figure~\ref{fig:ambient_text_views} in Appendix~\ref{app:ambient-similarity} illustrates the two views; the appendix also gives the calculations and full results.
 
-\input{figures/ambient_text_views}
-
-Cosine distance between \texttt{all-MiniLM-L6-v2} sentence embeddings measures how far apart the texts lie in the encoder's semantic space \cite{reimers2019sentence}. To check shared wording separately, Jaccard distance uses the proportion of words that the texts have in common. Let \(\mathcal{V}_1\) and \(\mathcal{V}_2\) be their sets of lowercased words, extracted with a regular expression. A small stop-word list excludes frequent words such as ``the,'' ``a,'' and ``and'' from this comparison. The fraction \(|\mathcal{V}_1\cap\mathcal{V}_2|/|\mathcal{V}_1\cup\mathcal{V}_2|\) counts shared words relative to all distinct words in either text, and Jaccard distance subtracts this fraction from one.
-
-Both distances are lower for more similar texts, but they capture different kinds of similarity. Cosine distance compares their sentence embeddings, whereas Jaccard distance compares the words they contain. Distances are averaged first within each item and then across items, giving every item equal weight.
-
-Table~\ref{tab:ambient-reading-distances} reports the distances calculated from these annotations. In the disambiguated-side view, the gold readings are closer to one another than to the distractor under both measures. Adding the shared sentence makes the complete pairs more similar. The gold-to-distractor cosine distance still exceeds the gold-to-gold distance, but their Jaccard distances become nearly equal. The later experiments therefore need to distinguish readings that may differ in only a short part of an otherwise identical NLI pair.
-
-\begin{table}[htbp]
-    \centering
-    \small
-    \setlength{\tabcolsep}{5pt}
-    \begin{tabular}{@{}llrr@{}}
-        \toprule
-        Comparison & Text view & Cosine distance & Jaccard distance \\
-        \midrule
-        Gold--gold & Disambiguated side & 0.0723 & 0.3303 \\
-        Gold--gold & Complete pair & 0.0379 & 0.2423 \\
-        Gold--distractor & Disambiguated side & 0.2306 & 0.3961 \\
-        Gold--distractor & Complete pair & 0.1232 & 0.2488 \\
-        \bottomrule
-    \end{tabular}
-    \caption{Reading distances, first averaged within each AMBIENT item and then across items. Lower values indicate greater similarity within the respective measure.}
-    \label{tab:ambient-reading-distances}
-\end{table}
+When a generated continuation is compared with the annotated readings, even the closest match may say something that the continuation itself does not establish. The coverage experiment in Section~\ref{subsec:task3} therefore uses two separate measures. One assigns each continuation to the nearest annotated reading in embedding space. The other uses an NLI classifier to predict, for each reading, whether its full statement follows from the continuation alone.
 
 \subsection{Shared Experimental Settings and Model-Specific Procedures} \label{subsec:unified_arch}
-With the evaluation inputs established, the next step is to specify how the two models generate and score text. The comparison uses the base models introduced in Chapter~\ref{sec:background}: \llama{} and \llada{} \cite{dubey2024llama,nie2025llada}. Both receive the same AMBIENT texts but use their own generation and scoring procedures. Unless an experiment states otherwise, their generation runs share the maximum output length, temperature, top-\(p\), and top-\(k\) settings; output processing and aggregation also follow common rules. The individual sections explain the remaining differences, including the unequal continuation counts in the original ranking runs. Table~\ref{tab:method_settings_overview} connects these comparisons to their research questions or supporting roles.
-
-\begin{table}[H]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.10}
-    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}X@{}}
-        \toprule
-        Experiment & Research question or role & Core comparison \\
-        \midrule
-        Reading ranking & Tests whether all gold readings rank ahead of the distractor & Continuations generated from each reading and the distractor are rescored after the ambiguous sentence. \\
-        Generation quality & Control for the ranking result & The same continuation pools are checked for predictability, dispersion, copying, and artifacts. \\
-        Free-continuation coverage & Tests which readings receive support in free generation & Continuations sampled from ambiguous and disambiguated prompts are compared with the annotated readings. \\
-        Probing experiments & Supporting activation analyses & Linear probes test NLI-label accessibility; a spectral statistic describes token-state geometry. \\
-        Reading-score profiles & Tests how context changes the balance between reading scores & Two fixed readings are scored along an AR prefix curve or a diffusion mask-ratio curve. \\
-        Prompted explanation & Supplementary instruction-following comparison & The instruction-tuned models are asked to state two readings and their consequences explicitly. \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Overview of the experiments and their relation to the research questions. Exact prompts, parameters, and evaluation rules are introduced in the corresponding sections.}
-    \label{tab:method_settings_overview}
-\end{table}
+With the AMBIENT inputs defined, the next question is which parts of the evaluation can be kept the same for both models. Generation and sequence scoring follow the procedures specific to \llama{} and \llada{} \cite{dubey2024llama,nie2025llada}. Within each comparison, however, the same rules are used to process the models' outputs and summarize the results. Unless noted otherwise, both models also use the same limit on new tokens and the same nominal sampling settings, even where the implementations differ. Exceptions, such as the unequal continuation counts in the original ranking runs, are described with the individual procedures.
 
 \subsubsection{Models and Auxiliary Evaluators} \label{subsec:execution_environment}
 
-The comparisons in Table~\ref{tab:method_settings_overview} use pretrained models both to produce text and to evaluate it. The main experiments evaluate the two base models; the prompted-explanation experiment evaluates their instruction-tuned counterparts. Auxiliary models supply embeddings, perplexity scores, NLI predictions, or judgments of the explanations. Table~\ref{tab:model_roles} records their exact Hugging Face identifiers and roles; all of these pretrained models remain frozen during evaluation.
+The main experiments use the \llama{} and \llada{} base models. Only the prompted-explanation experiment uses their instruction-tuned counterparts \cite{dubey2024llama,nie2025llada}. The evaluation uses pretrained models to produce text embeddings, estimate perplexity, and predict NLI labels. In addition to being evaluated itself, \llama{} serves as the primary reference model for scoring the perplexity of continuations from both base models. A separate language-model judge compares excerpts from the prompted explanations. The pretrained models are not fine-tuned for these experiments. Table~\ref{tab:model_roles} lists the exact Hugging Face repository identifiers and the roles of each model.
 
-\begin{table}[H]
+\begin{table}[!htbp]
     \centering
     \footnotesize
     \setlength{\tabcolsep}{3pt}
@@ -121,255 +78,292 @@ The comparisons in Table~\ref{tab:method_settings_overview} use pretrained model
         \midrule
         \multicolumn{3}{@{}l}{\textit{Models under evaluation}} \\
         \addlinespace[1pt]
-        Main AR model & \llamabaseid{} & Reading ranking, free-continuation coverage, probing, and reading-score profiles; its ranking continuations also enter the quality analysis \\
-        Main masked diffusion model & \lladabaseid{} & Reading ranking, free-continuation coverage, probing, and reading-score profiles; its ranking continuations also enter the quality analysis \\
+        Main AR model & \llamabaseid{} & Reading ranking, free-continuation coverage, analyses of hidden states, and reading-score profiles; its ranking continuations also enter the quality analysis \\
+        Main masked diffusion model & \lladabaseid{} & Reading ranking, free-continuation coverage, analyses of hidden states, and reading-score profiles; its ranking continuations also enter the quality analysis \\
         Instruction-tuned models & \llamainstructid{}; \lladainstructid{} & Prompted ambiguity explanation only \\
         \addlinespace[3pt]
         \multicolumn{3}{@{}l}{\textit{Auxiliary evaluators}} \\
         \addlinespace[1pt]
-        Pairwise LLM judge & \llamajudgeid{} & Blind comparison of the prompted explanations \\
-        Primary perplexity model & \llamabaseid{} & Reference-model perplexity in the generation-quality analysis \\
-        Alternative perplexity model & \pythiaid{} & Perplexity robustness check \\
-        Sentence encoders & \minilmid{}; \mpnetid{} & Main and robustness embedding measurements \\
-        NLI classifiers & \robertamnliid{}; \debertamnli{} & Main and robustness reading-coverage measurements \\
+        Pairwise LLM judge & \llamajudgeid{} & Compares response excerpts without model names \\
+        Primary perplexity model & \llamabaseid{} & Scores the predictability of both models’ continuations \\
+        Alternative perplexity model & \pythiaid{} & Perplexity robustness check \cite{biderman2023pythia} \\
+        Sentence encoders & \minilmid{}; \mpnetid{} & MiniLM for text similarity; MPNet for the coverage robustness check \\
+        NLI classifiers & \robertamnliid{}; \debertamnli{} & RoBERTa for NLI-based coverage; DeBERTa for the robustness check \\
         \bottomrule
     \end{tabularx}
-    \caption{Hugging Face repository identifiers and their roles in the experiments. All parameters remain frozen during evaluation.}
+    \caption{Models used in the experiments, grouped by their role, with their Hugging Face repository identifiers. \llama{} serves both as an evaluated generator and as the main reference model for scoring the predictability of both generators' continuations.}
     \label{tab:model_roles}
 \end{table}
 
-The main models are documented in their model papers \cite{dubey2024llama,nie2025llada}; the alternative perplexity model belongs to the Pythia suite \cite{biderman2023pythia}. Inference uses PyTorch and Transformers, with Sentence Transformers for embeddings \cite{wolf2020transformers,reimers2019sentence}. Appendix~\ref{app:software_environment} records the software versions.
+\FloatBarrier
+\subsubsection{Sampling Settings and Shared Notation} \label{subsec:sampling_settings}
+Once a model has predicted probabilities at a token position, the sampling settings determine how it draws a token. \emph{Temperature} changes how strongly the distribution favors its most probable tokens: lower values favor them more strongly, while higher values give less probable tokens a better chance of being selected. The top-\(k\) and top-\(p\) filters instead limit which tokens can be drawn. \emph{Top-\(k\)} keeps the \(k\) most probable tokens. Standard \emph{top-\(p\)} filtering, also called nucleus sampling, keeps the smallest set of highest-probability tokens whose probabilities sum to at least \(p\) \cite{holtzman2020curious}. Setting \(k=0\) or \(p=1\) disables the corresponding filter. Appendix~\ref{app:model_backends} explains how \llada{} applies these settings.
 
-\newpage
-\subsubsection{Sampling Settings and Shared Notation}
-For the models that generate continuations, the sampling settings determine which predicted tokens can be selected. The experiments record three standard controls \cite{holtzman2020curious}. \textit{Temperature} rescales the token distribution: lower values concentrate probability on the most likely tokens, while higher values make lower-probability alternatives easier to sample. The other two controls restrict the available choices. \textit{Top-\(k\)} keeps the \(k\) most likely tokens, whereas \textit{top-\(p\)}, or nucleus sampling, keeps the smallest high-probability token set whose cumulative mass reaches \(p\). The settings \(k=0\) and \(p=1\) disable these respective restrictions.
+In addition to these token-sampling settings, \llada{} uses separate budgets for generation and scoring. The generation budget \(T\) specifies the requested number of reverse updates used to fill the initially masked continuation. For scoring, the text is already fixed. The scorer evaluates \(K\) randomly sampled masking patterns and averages their losses to estimate the reconstruction loss. Changing \(T\) can therefore change the continuation itself, whereas increasing \(K\) makes scoring more expensive but can reduce variation due to the choice of masks.
 
-In addition to these token choices, the experiments vary how many continuations are generated and how much computation is used. Throughout this chapter, \(N\) is the requested number of continuations from one prompt. For masked diffusion generation, \(T\) is the number of reverse updates used to produce a continuation. When reconstruction scoring is used, \(K\) is the number of random masking patterns whose losses are averaged. Changing \(T\) changes how the text is generated, whereas changing \(K\) changes the sampling variability and computational cost of its reconstruction estimate.
+The experiments also specify how many continuations to request from each prompt. This number is denoted by \(N\). The outputs generated from one prompt form a \emph{continuation pool}, where repeated outputs initially count separately. The number used in a calculation, denoted by \(m\), can be smaller than \(N\). For example, an experiment may select equally sized subsets from unequal pools or exclude empty outputs. Each experiment states which continuations its calculations include and how it handles duplicates.
 
-The generated continuations form a pool in which repeated outputs remain separate observations. After an experiment's selection rules have been applied, \(m\) denotes the number retained for analysis. Empty responses, filtering, or matching the sizes of candidate pools can reduce this number below the requested count \(N\). Each experiment specifies which of these operations it applies.
+\subsubsection{Output Processing and Artifact Handling} \label{subsec:generation_cleanup}
+Both models' continuations go through the same text processing. The procedure first standardizes the text, then checks it for surface problems such as repeated fragments or malformed punctuation. Repetition can occur in open-ended generation under some decoding settings \cite{holtzman2020curious}. An artifact flag marks a possible problem with the form of the text, not with its interpretation. A flag does not automatically exclude a continuation: each experiment specifies whether flagged outputs are retained.
 
-\subsubsection{Model-Specific Generation and Sequence Scoring}
-These sampling controls are applied during left-to-right generation for \llama{} and successive prediction of masked tokens for \llada{} \cite{nie2025llada}. Once a continuation or target reading has been chosen, the ranking and profile experiments score that fixed text. Ranking asks how its loss changes when the prompt changes; the profile experiment asks how the losses of two readings change as more context becomes visible. \llama{} provides a continuation negative log-likelihood (NLL) from its autoregressive probabilities. For \llada{}, a reconstruction loss is estimated from masked-token predictions.
+Text processing standardizes Unicode and quotation marks and reduces certain character repetitions and punctuation artifacts. When an experiment requires single-sentence continuations, only the text through the first detected sentence boundary is kept, following AMBIENT's protocol \cite{liu2023ambient}. The artifact checks then flag features such as a high share of characters other than letters or digits, long runs of the same character, multiple-choice answer prefixes, and placeholder-like fragments. Since the continuations are expected to be in English, the checks also look for CJK characters.
 
-Let \(x\) be a prompt and let \(y=(w_1,\ldots,w_L)\) be a continuation of \(L\) tokens. Unless a base is shown explicitly, \(\log\) denotes the natural logarithm. For \llama{}, the continuation loss is
+\begin{samepage}
+Two of these checks use numerical thresholds. By default, a continuation is flagged if more than 35\% of the characters in the processed text are neither letters nor digits (spaces count toward this share), or if the same character occurs more than 12 times in a row. To test how much these choices matter, the ranking robustness check applies other thresholds to the same saved continuations and recalculates ranking accuracy (Appendix~\ref{app:task1-quality-robustness}).
+\par
+\end{samepage}
+
+\subsubsection{Model-Specific Sequence Scoring}
+Once a continuation has been processed, the ranking experiment scores that same text under two prompts. The reading-score profiles instead follow the scores of two fixed readings as more text becomes visible. In both cases, the scorer evaluates a supplied text rather than generating a new one. As introduced in Section~\ref{subsec:cross_paradigm_scoring}, \llama{} uses autoregressive negative log-likelihood (NLL), while \llada{} estimates reconstruction loss from masked-token predictions.
+
+For \llama{}, scoring a supplied text means assigning a probability to each of its tokens given the text to its left. Let \(x\) be the prompt and \(y=(w_1,\ldots,w_L)\) the text being scored, with \(L\) tokens. At position \(j\), the model assigns a probability to the supplied token \(w_j\) given \(x\) and the preceding tokens \(w_{<j}=(w_1,\ldots,w_{j-1})\). Write this probability as \(p_\theta(w_j\mid x,w_{<j})\), where \(\theta\) denotes the model parameters. The negative logarithm of this probability is the token's contribution to the loss: a less probable token contributes more. Unless another base is specified, \(\log\) denotes the natural logarithm. Summing the contributions gives the total loss:
 \begin{equation} \label{eq:ar_nll}
     \mathcal{L}_{\mathrm{AR}}(y\mid x)
     =-\sum_{j=1}^{L}\log p_\theta\!\left(w_j\mid x,w_{<j}\right)
 \end{equation}
-Each term measures how unexpected token \(w_j\) is given prompt \(x\) and the preceding continuation tokens \(w_{<j}\). Summing the terms gives the continuation's total negative log-likelihood; a lower value indicates a better fit \cite{jurafsky2026speech}. LLaMA's tokenizer encodes the prompt and the combined prompt--continuation string, and the scoring procedure counts losses only from the first continuation token onward.
+A lower total loss means that the model assigns a higher probability to the supplied continuation given the prompt \cite{jurafsky2026speech}.
 
-For \llada{}, the scoring question is how easily the model can recover hidden tokens of the continuation while prompt \(x\) remains visible. The experiments use a Monte Carlo scoring procedure adapted from the official LLaDA repository \cite{nie2025llada,llada_scoring_code}. It averages masked-token prediction losses over different masking patterns, with a weight that accounts for how many tokens are hidden. The resulting reconstruction loss and the autoregressive NLL measure different prediction tasks, so their absolute values are not on a common likelihood scale.
+Unlike \llama{}, \llada{} can use visible tokens on either side of a position it scores. The scorer masks tokens in the supplied text \(y\) while keeping the prompt \(x\) fully visible. At each masked position, the model assigns a probability to the original token. Because the loss can depend on both which tokens are masked and how many, the scorer evaluates \(K\) sampled masking patterns for the same text. It rescales each loss to account for the fraction of tokens masked and then averages the rescaled losses. This Monte Carlo procedure is adapted from the official LLaDA repository \cite{nie2025llada,llada_scoring_code}.
 
-Each Monte Carlo sample makes a partly masked copy of the same continuation. In sample \(k\), the set \(M_k\subseteq\{1,\ldots,L\}\) identifies the positions replaced by \texttt{[MASK]}. There are \(m_k=|M_k|\) such positions, so \(\rho_k=m_k/L\) is the fraction of continuation tokens hidden from the model. The notation \(y_{\setminus M_k}\) denotes this copy, with masked tokens still occupying their original positions.
+For the \(k\)-th sampled pattern, let \(M_k\subseteq\{1,\ldots,L\}\) be the set of positions to mask in \(y\). Replacing each selected token with \texttt{[MASK]} gives a masked copy \(y_{\setminus M_k}\) with the same length \(L\). The masked fraction \(\rho_k=|M_k|/L\) is the number of masked positions divided by the text length.
 
-Reconstruction difficulty depends on how much of the continuation remains visible. For a continuation with \(L=8\), masking one token leaves seven continuation tokens as context, whereas masking seven leaves only one. A score based on a single mask count would describe only one of these conditions. The sampling schedule therefore distributes mask counts across the range from \(1\) to \(L\), so the estimate includes cases with both abundant and sparse visible context. Appendix~\ref{app:mask_schedule} records the exact stratified batching rule and implementation adaptations.
+In an eight-token continuation, masking one token leaves seven continuation tokens as context; masking seven leaves only one. For ranking, the scorer averages over patterns that can mask anywhere from one token to the entire continuation (Appendix~\ref{app:mask_schedule}). In the reading-score profiles, by contrast, each point represents a particular amount of visible text. For a given reading at that point, the scorer keeps the mask count fixed and samples only which positions to mask (Section~\ref{subsec:task5}).
 
-For one masking pattern, the rescaled reconstruction loss is
+\begin{samepage}
+To calculate the loss for one pattern \(M_k\), the scorer sums the negative log probabilities of the original tokens at the masked positions \(j\in M_k\). The model assigns these probabilities given the visible prompt \(x\) and the masked copy \(y_{\setminus M_k}\). The sum covers only the masked part of the text, so the scorer divides it by the masked fraction \(\rho_k\) to rescale it to the full text length. If half the tokens are masked, this doubles the summed loss. The rescaled loss for this pattern is:
 \begin{equation} \label{eq:single_mask_reconstruction}
     R_k(y\mid x)
     =\frac{1}{\rho_k}
       \sum_{j\in M_k}-\log p_\theta
       \!\left(w_j\mid x,y_{\setminus M_k}\right)
 \end{equation}
-The sum contains a prediction loss for each masked position. Dividing by the masked fraction \(\rho_k\) rescales it to the length of the full continuation: masking half the positions, for example, gives half as many losses, which are then multiplied by two. This makes the score sensitive to prediction difficulty rather than simply to how many tokens were masked.
+Equivalently, \(R_k(y\mid x)\) is the mean loss per masked token multiplied by the continuation length \(L\).
 
-The final reconstruction estimate averages this quantity over \(K\) masking patterns:
+\end{samepage}
+
+The loss \(R_k(y\mid x)\) still reflects just one masking pattern. To make the estimate less dependent on any single pattern, the scorer averages the rescaled losses over all \(K\) sampled patterns \cite{robert2004montecarlo}. The resulting reconstruction estimate is:
 \begin{equation} \label{eq:mc_loss}
     \mathcal{L}_{\mathrm{rec}}(y\mid x)
     =\frac{1}{K}\sum_{k=1}^{K}R_k(y\mid x)
 \end{equation}
-Averaging over different \(M_k\) makes the estimate less dependent on any one mask pattern. Increasing \(K\) further reduces Monte Carlo sampling noise at greater computational cost \cite{robert2004montecarlo}. A lower value means that \llada{} recovers the continuation tokens more easily when conditioned on prompt \(x\).
-
-\subsubsection{Output Processing and Artifact Handling} \label{subsec:generation_cleanup}
-Before the generated continuations are scored or analyzed, shared processing standardizes their form. Open-ended neural generation can become repetitive or incoherent under some decoding settings \cite{holtzman2020curious}; the pools here can also contain malformed punctuation, placeholder-like fragments, or outputs in an unexpected script. To identify a subset of these observable surface problems, this thesis uses a rule-based heuristic in experiments that exclude artifacts.
-
-Standardization normalizes Unicode and quotation marks and removes selected repetition and punctuation artifacts. Where required by the experiment, processing also truncates the continuation at the first detected sentence boundary. The heuristic then checks for unusually high proportions of non-alphanumeric characters, repeated spans, multiple-choice-style prefixes, placeholder-like text, and unexpected Chinese, Japanese, or Korean (CJK) characters in the English-only continuation pools.
-
-In the primary configuration, a continuation is flagged when its non-alphanumeric-character ratio exceeds \(0.35\) or when a character is repeated more than \(12\) times consecutively; the robustness analysis varies both thresholds. These rules identify surface-form artifacts rather than semantic errors, and the original output remains in the saved record. Experiments that exclude flagged text state this explicitly.
-
-\subsubsection{Units of Analysis and Aggregation}
-After text selection and scoring, results must be combined across the benchmark. Every generated or scored record retains its original AMBIENT identifier and the side on which ambiguity occurs, allowing the 580 records to be grouped into 543 items. Failed generation slots remain documented as missing outputs.
-
-When an experiment requires one observation per original item, the AMBIENT identifier groups its premise- and hypothesis-side records before aggregation. The corresponding experiment section states which side is retained for the 37 items marked ambiguous on both sides. Other operations that affect the analyzed sample, such as balancing continuation counts, are likewise introduced where they enter the calculation. Appendix~\ref{app:repository_reference} documents seed handling, resumable execution, and the saved artifacts used for the reported analyses.
-
-\subsection{Ranking Readings Against a Distractor} \label{subsec:study1}
-The reading-ranking experiment asks whether a model distinguishes every annotated reading of an ambiguous sentence from the distractor. It adapts AMBIENT's continuation-based ranking procedure to answer the first research question \cite{liu2023ambient}. The explicit readings and the distractor are collectively called \emph{candidates}. The model generates continuations separately from each candidate and then scores every continuation twice: once after the text that prompted it and once after the ambiguous sentence. The test succeeds when replacing the prompt with the ambiguous sentence increases the loss less for every gold reading than for the distractor. For LLaDA, a parameter sweep additionally separates changes in the generated continuations from sampling variability in their reconstruction scores.
-
-Each ambiguous premise or hypothesis supplies its own candidates, giving the 580 records described in Section~\ref{subsec:ambient_dataset_structure}. In the music-school item, the attendance reading, the building-size reading, and the music-library distractor are used as three separate generation prompts, producing one continuation pool per candidate. To reproduce AMBIENT's published prompt format, an opening quotation mark is prepended to both the candidate prompts and the ambiguous sentence \cite{liu2023ambient}. AMBIENT reports that this cue makes continuations more topical by discouraging a newline followed by a switch to a new topic.
-
-Consider the attendance reading \(r=\) ``I don't know how many people attend the music school'' and a continuation \(y_j=\) ``It has about 300 students.'' The model first scores this continuation when the explicit attendance reading is its prefix. It then scores the unchanged continuation again with the ambiguous sentence \(a=\) ``I don't know how big the music school is'' as its prefix. For a given run, both scores come from the same model and scoring method; only the prefix changes. The procedure is repeated for continuations generated from the second reading and from the distractor.
-
-The difference between these two losses measures the effect of replacing the candidate prompt, following AMBIENT \cite{liu2023ambient}. Write \(\mathcal{L}_\theta(y_j \mid x)\) for the model's loss given prefix \(x\): the NLL in Equation~\ref{eq:ar_nll} for LLaMA, or the reconstruction estimate in Equation~\ref{eq:mc_loss} for LLaDA. Subtracting the loss with candidate \(r\) from the loss with ambiguous sentence \(a\) gives
-\begin{equation} \label{eq:loss_gap}
-    \Delta(y_j;r,a) = \mathcal{L}_\theta(y_j \mid a) - \mathcal{L}_\theta(y_j \mid r).
-\end{equation}
-The gap is near zero when the prompt replacement barely changes the score. A large positive gap means that the continuation fits the ambiguous sentence less well according to the scorer; a negative gap means that it fits the ambiguous sentence better than its original candidate. Lower gaps therefore favor compatibility with the ambiguous input.
-
-Because both scoring methods sum token losses, longer continuations can produce larger raw gaps. Let \(|y_j|_{\mathrm{tok}}\) be the number of scored continuation tokens. The primary analysis divides by this length:
-\begin{equation} \label{eq:normalized_loss_gap}
-    \bar{\Delta}(y_j;r,a)
-    =\frac{\Delta(y_j;r,a)}{|y_j|_{\mathrm{tok}}}.
-\end{equation}
-
-To average these gaps over equally sized candidate pools, empty responses are first removed and each pool is sampled to a common size, limited by the smallest pool and the requested continuation count. If any candidate pool is empty, the item cannot be scored. Appendix~\ref{app:pool_balancing} records the exact sampling rule. Before scoring, the retained texts are standardized and flagged using the rules in Section~\ref{subsec:generation_cleanup}.
-
-Let \(\mathcal{C}_r=(y_1,\ldots,y_m)\) contain the \(m\) continuations retained for candidate \(r\). The primary analysis excludes those flagged by the artifact heuristic, leaving the list \(\mathcal{C}_r^{\mathrm{clean}}\) of unflagged continuations, including repeated occurrences. Averaging their per-token gaps gives the normalized, cleaned candidate score:
-\begin{equation} \label{eq:candidate_score}
-    S(r;a)=
-    \frac{1}{|\mathcal{C}_r^{\mathrm{clean}}|}
-    \sum_{y_j \in \mathcal{C}_r^{\mathrm{clean}}}
-    \bar{\Delta}(y_j;r,a).
-\end{equation}
-If \(\mathcal{C}_r^{\mathrm{clean}}\) is empty, this candidate score is undefined and the item cannot be evaluated with the cleaned variant. In the music-school example, the attendance continuation contributes a small value to \(S(r;a)\) when its two scores are similar. The same averaging produces one score for the building-size reading and one for the distractor.
+A lower estimate means the masked tokens are easier to predict across the sampled patterns.
 
 \begin{samepage}
-The final test compares these candidate averages. Let \(\mathcal{R}\) be the set of valid readings and \(d\) the distractor for the premise- or hypothesis-side record. Strict success requires even the largest gold-reading score to be smaller than the distractor score:
-\begin{equation} \label{eq:strict_ranking}
-    \mathbf{1}\!\left[\max_{r\in \mathcal{R}} S(r;a) < S(d;a)\right].
+Autoregressive prediction and masked reconstruction evaluate different prediction tasks, so their loss values are not directly comparable across models. The ranking experiment uses changes in loss within each model to rank the candidates. Across models, it compares ranking accuracy rather than loss values.
+\par
+\end{samepage}
+
+\subsection{Ranking Readings Against a Distractor (RQ1)} \label{subsec:study1}
+The ranking experiment tests whether a model ranks all annotated readings of an ambiguous sentence ahead of its distractor. Following AMBIENT \cite{liu2023ambient}, each model generates continuations from the distinct annotated versions of that sentence and from the distractor. These prompts are called \emph{candidates}. The model scores each continuation twice: once after the candidate that prompted it and once after the ambiguous sentence. The idea is that a continuation from a valid reading should still fit the ambiguous sentence, whereas one from the distractor should fit less well. In the main analysis, candidates rank higher when replacing their prompt with the ambiguous sentence produces a lower average change in loss per token.
+
+\subsubsection{Procedure and Evaluation}
+Generation starts from the 580 side-specific records, one for each ambiguous sentence (Section~\ref{subsec:ambient_dataset_structure}). For a given record, each model generates a separate continuation pool from every candidate. In the music-school example, that means three pools per model: one for the attendance reading, one for the building-size reading, and one for the music-library distractor.
+
+Suppose the model generates ``It has about 300 students'' from the attendance reading. The model first scores this continuation with the attendance reading as its prompt: ``I don't know how many people attend the music school.'' It then scores the same continuation with the original ambiguous sentence as its prompt: ``I don't know how big the music school is.'' Only the prompt changes. Figure~\ref{fig:reading_ranking_workflow} shows the two evaluations for this one continuation. The same comparison is used for continuations from all three pools.
+
+\input{figures/reading_ranking_workflow}
+
+\begin{samepage}
+Step~3 of Figure~\ref{fig:reading_ranking_workflow} starts by measuring how the loss changes when the ambiguous sentence replaces the original prompt. For a continuation \(y_j\), let \(r\) be its original candidate prompt (the attendance reading in this example) and \(a\) the ambiguous sentence. Write \(\mathcal{L}_\theta(y_j\mid x)\) for the loss of \(y_j\) given prompt \(x\): the autoregressive NLL for \llama{} (Equation~\ref{eq:ar_nll}) or the reconstruction estimate for \llada{} (Equation~\ref{eq:mc_loss}). Following AMBIENT \cite{liu2023ambient}, the loss gap is the loss under \(a\) minus the loss under \(r\):
+\begin{equation} \label{eq:loss_gap}
+    \Delta(y_j;r,a)=\mathcal{L}_\theta(y_j\mid a)-\mathcal{L}_\theta(y_j\mid r).
 \end{equation}
 \end{samepage}
-The indicator equals one when \emph{every} gold reading outranks the distractor and zero otherwise. For example, gold scores of \(0.08\) and \(0.12\) both fall below a distractor score of \(0.31\), so the item succeeds. Replacing \(0.12\) with \(0.36\) makes it fail. Averaging these indicators gives the primary \textit{Ranking Accuracy (All valid $<$ distractor)}. A more permissive variant, \textit{Ranking Accuracy (Any valid $<$ distractor)}, requires only one gold reading to score below the distractor. Higher accuracy is better, although the underlying candidate scores are better when lower.
+A positive gap means that the loss rises when the ambiguous sentence replaces the original prompt; a negative gap means that it falls. A gap near zero means that the two losses are similar. In the music-school example, the continuation about 300 students would then score about as well after the ambiguous sentence as after the attendance reading. Lower gaps favor a candidate because the loss rises less or falls more when its prompt is replaced.
 
-The resulting accuracy can depend on the normalization and filtering used to calculate candidate scores. To assess length normalization, the analysis compares averages of the raw gaps (\textit{unnormalized}) with averages of the per-token gaps (\textit{normalized}). To assess artifact inclusion, it compares all usable standardized continuations (\textit{unfiltered}) with only the unflagged ones (\textit{cleaned}). Combining these choices gives four variants. Here, cleaning refers to excluding flagged outputs from an average. The main result uses normalized, cleaned scores; the other variants show how it depends on those choices.
+For \llama{}, the loss gap is the logarithm of a probability ratio: the continuation's probability given the original candidate prompt divided by its probability given the ambiguous sentence. For \llada{}, the gap instead compares how easily the model predicts masked tokens in the two contexts. Its reconstruction losses do not give the probabilities of the full continuation, so the ratio interpretation does not apply (Section~\ref{subsec:cross_paradigm_scoring}).
 
-Generation and scoring first produce decisions for the 580 premise- or hypothesis-specific records. Accuracy is then calculated over the 543 original AMBIENT items. For each of the 37 items represented by both a premise and a hypothesis record, the hypothesis-side decision is retained consistently for both models. Each original item consequently contributes at most one zero-or-one outcome.
+The two losses in a gap come from the same continuation, but continuations can differ in length. Because both losses are calculated on the scale of the full continuation, a longer text can have a larger raw gap even when the change per token is similar. For the main ranking result, the experiment therefore divides each gap by \(|y_j|_{\mathrm{tok}}\), the token count of the processed continuation alone:
+\begin{equation} \label{eq:normalized_loss_gap}
+    \bar{\Delta}(y_j;r,a)=\frac{\Delta(y_j;r,a)}{|y_j|_{\mathrm{tok}}}.
+\end{equation}
+The normalized gap gives the change in loss per token when the candidate prompt is replaced by the ambiguous sentence.
 
-The reported summaries are calculated at different levels. Loss gaps are averaged separately for gold readings and distractors. The artifact rate is first calculated within each reading or distractor pool before filtering and then averaged across pools. Accuracy instead averages the item-level zero-or-one outcomes described above.
+Which gaps enter the ranking depends on how the pools are prepared. The generation backend keeps only the first sentence when it detects a sentence boundary. The experiment then removes empty outputs. If any pool is empty, the record is not scored. Otherwise, the experiment balances the pools before scoring: it draws the same number from each, using the size of the smallest remaining pool up to the requested count \(N\) (Appendix~\ref{app:pool_balancing}). The selected texts then undergo the final standardization and artifact checks described in Section~\ref{subsec:generation_cleanup}.
 
-An item enters the accuracy calculation only when all of its required candidate scores are available. The reported tables give both the fixed total of 543 items and the number that remain evaluable under each setting. The 95\% confidence interval is obtained by resampling these evaluable items 5,000 times and recalculating accuracy \cite{efron1979bootstrap,efron1993introduction}.
+Not every continuation selected during balancing contributes to the candidate score. A normalized loss gap is usable only if both losses are available and the processed continuation contains at least one token. The main analysis also excludes flagged continuations. Let \(\mathcal{C}_r=(y_1,\ldots,y_m)\) be the list selected for candidate \(r\), and let \(\mathcal{C}_r^{\mathrm{clean}}\) contain the entries that meet these conditions. Because filtering comes after balancing, the retained lists can differ in size across candidates. Repeated texts count once per retained occurrence. The candidate score \(S(r;a)\) is the mean of the normalized gaps in this list:
+\begin{equation} \label{eq:candidate_score}
+    S(r;a)=\frac{1}{|\mathcal{C}_r^{\mathrm{clean}}|}\sum_{y_j\in\mathcal{C}_r^{\mathrm{clean}}}\bar{\Delta}(y_j;r,a).
+\end{equation}
 
-The model settings introduce a further source of variation. With the text fixed, \llama{} computes its autoregressive loss without sampling. For \llada{}, increasing the number of masking patterns \(K\) can stabilize the reconstruction estimate for that same text. Changing the number of reverse updates \(T\), in contrast, changes the generated text itself. The diffusion grid varies both quantities so that these effects can be examined separately.
+In the music-school example, the ranking compares three scores: one for the attendance reading, one for the building-size reading, and one for the distractor (step~3 of Figure~\ref{fig:reading_ranking_workflow}). The comparison is possible only if each candidate has at least one continuation left with a usable normalized gap after filtering. If any candidate lacks a score, the record is excluded from the main analysis rather than counted as an incorrect ranking.
 
-The primary comparison reports the \llada{} setting with the highest normalized, cleaned ranking accuracy alongside the prespecified \llama{} run. It is selected on the same data used to report accuracy, so the result describes the best observed setting rather than performance on a separate held-out evaluation.
+\begin{samepage}
+For an evaluable record, the \emph{all-readings criterion} requires every gold reading to score below the distractor. Let \(\mathcal{R}\) be the set of gold-reading candidates and \(d\) the distractor. Since lower scores rank higher, it is enough to compare the largest gold-reading score with the distractor's: if even that score is lower, so are all the others. A tie with the distractor therefore does not count as a success. The indicator is \(1\) when the criterion is met and \(0\) otherwise:
+\begin{equation} \label{eq:strict_ranking}
+    \mathbf{1}\!\left[\max_{r\in\mathcal{R}}S(r;a)<S(d;a)\right].
+\end{equation}
+\end{samepage}
+In the music-school example, suppose the attendance reading scores \(0.08\), the building-size reading \(0.12\), and the music-library distractor \(0.31\). Both readings rank ahead of the distractor, so the record meets the all-readings criterion. Now change only the building-size score to \(0.36\). That reading ranks behind the distractor, so the record no longer meets the all-readings criterion. It still meets the \emph{any-reading criterion}, which requires at least one gold reading to rank ahead of the distractor: the attendance score of \(0.08\) is still below \(0.31\). The main result uses the all-readings criterion.
 
-The \llada{} grid uses \(K\in\{2,4,8,16,32,64,128,256\}\) masking patterns and \(T\in\{2,4,8,16,32,64,128\}\) reverse updates. Each continuation must be scored from many masked copies, making the full sweep computationally expensive. To keep it feasible within the available time, the LLaDA runs use \(N=10\) continuations per candidate, compared with \(N=100\) in the primary \llama{} run. A matched-count analysis tests the effect of this difference by drawing ten continuations from each LLaMA pool without replacement in 1,000 replicates.
+The two criteria give ranking decisions for individual ambiguous sentences. To give each original AMBIENT example at most one decision per criterion, the accuracy calculation keeps the last record for each example in the run summary. For the 37 examples with two ambiguous sentences, the ranking runs process the premise before the hypothesis, so the hypothesis record is the one retained for both models.
 
-AMBIENT's continuation protocol samples single sentences from the full token distribution, with top-\(p\) set to \(1.0\) \cite{liu2023ambient}. The runs here implement unrestricted sampling with temperature \(1.0\), top-\(p\) \(1.0\), and top-\(k\) \(0\). They add a hard limit of 64 new tokens, while shared processing stops earlier at the first detected sentence boundary when one is present. All other generation and scoring settings are held fixed within each sweep.
+For a given model and setting, an AMBIENT example is evaluable only if its selected record has a score for every candidate. Both accuracy measures use the same set of evaluable examples. \emph{All-readings ranking accuracy} is the share that meets the all-readings criterion; \emph{any-reading ranking accuracy} is the share that meets the any-reading criterion. The number of evaluable examples can differ between settings, so the results also report how many of the 543 original examples were included.
+
+To estimate how ranking accuracy might vary with a different sample of AMBIENT examples, the analysis uses a bootstrap. It draws 5,000 samples with replacement from the evaluable examples, each the same size as the evaluated set. An example can therefore appear more than once in a sample. The analysis recalculates accuracy for each sample from the recorded ranking decisions. The 2.5th and 97.5th percentiles of the resulting accuracies give the bounds of the 95\% confidence interval \cite{efron1979bootstrap,efron1993introduction}. The interval reflects variation from resampling examples, not from generating new continuations or drawing new masking patterns.
+
+\subsubsection{Configurations and Robustness Checks}
+The main ranking result uses the all-readings criterion with length-normalized loss gaps and artifact filtering. The checks below examine how accuracy changes with the rules for calculating candidate scores and with the generation and scoring budgets. Two further comparisons address differences between the runs: one matches continuation counts, while the other restricts the comparison to examples that both models can rank.
+
+The four evaluation variants combine two choices. The first is what to average for each candidate: raw loss gaps (\emph{unnormalized}) or loss gaps per token (\emph{normalized}). The second is which continuations to include: all those with a usable gap (\emph{unfiltered}), or only those with a usable gap that were not flagged (\emph{cleaned}). All four variants start from the same standardized texts. Filtering changes which continuations contribute to the average, not their wording.
+
+For \llada{}, a separate comparison varies how the continuations are generated and scored. Holding \(T\) fixed lets the scorer evaluate the same continuations with different numbers of masking patterns \(K\). Holding \(K\) fixed lets the analysis compare continuations generated with different numbers of reverse updates \(T\) without changing the scoring budget. There is no corresponding \(K\) setting for \llama{}, whose autoregressive loss uses no random masking.
+
+\begingroup
+\widowpenalty=10000
+The \llada{} sweep tests all 56 combinations of seven generation budgets \(T\in\{2,4,8,16,32,64,128\}\) and eight scoring budgets \(K\in\{2,4,8,16,32,64,128,256\}\). To keep reconstruction scoring feasible, the \llada{} runs request \(N=10\) continuations per candidate at each \(T\), compared with \(N=100\) in the \llama{} run.
+
+The matched-count analysis tests how \llama{}'s ranking accuracy changes when only ten continuations per candidate are selected. In each of 1,000 repetitions, it draws ten entries without replacement from each saved \llama{} candidate pool. It then recalculates accuracy using the selected continuations that have usable per-token loss gaps and pass the artifact checks. Appendix~\ref{app:recovered_ranking_archive} explains how the saved pools are organized for examples with ambiguity in both sentences.
+
+A separate check keeps the original continuation counts and restricts the comparison to shared evaluable examples. It recalculates accuracy using only examples for which both main runs have a score for every candidate after filtering.
+\par
+\endgroup
+
+All ranking runs use the same prompt format. Following AMBIENT, the experiment places an opening quotation mark before each candidate sentence to encourage on-topic continuations \cite{liu2023ambient}. The ambiguous sentence begins with the same mark when used for scoring, so the format stays fixed when the prompt changes.
+
+Following AMBIENT's continuation protocol, the ranking runs sample without top-\(p\) or top-\(k\) filtering (\(p=1\), \(k=0\)) and evaluate single-sentence continuations \cite{liu2023ambient}. The main runs use a nominal temperature of \(1.0\) and generate at most 64 new tokens per continuation. Apart from \(T\) and \(K\), the generation and scoring settings stay fixed across the \llada{} sweep. Appendix~\ref{app:model_backends} describes how each model implements sampling.
+
+The main comparison pairs the prespecified \llama{} run with the \llada{} setting that achieved the highest all-readings ranking accuracy using length-normalized loss gaps and artifact filtering. The setting was selected and evaluated on the same AMBIENT data, so its reported accuracy may be optimistic for new examples.
 
 
-\subsection{Generation Quality and Ranking Reliability} \label{subsec:task2}
-The ranking test compares loss changes, so a high accuracy alone leaves open what the generated continuations are like. This control examines whether higher ranking accuracy accompanies more varied text, more predictable text, prompt copying, or surface-form artifacts. It reuses the ranking continuations and combines reference-model scores with embedding and lexical measurements.
+\begin{samepage}
+\subsection{Generation Quality and Ranking Accuracy} \label{subsec:task2}
+Ranking accuracy measures how often a model orders the candidates correctly, not what its continuations are like. This analysis returns to the same continuation pools to compare ranking accuracy with four properties of those texts: how often they are flagged for surface problems, how much they vary, how predictable they are to a reference language model, and how much wording they share with the original ambiguous sentence.
+\par
+\end{samepage}
 
-The analysis covers the default \llama{} run and the \llada{} runs at every tested reverse-update budget. An additional \llama{} run increases sampling temperature to examine what happens when less probable tokens are selected more often. All four measurements are compared with the ranking accuracy of the corresponding generation setting.
+For \llada{}, the analysis covers the continuations generated at all seven reverse-update budgets \(T\) tested in the ranking experiment. The comparison with ranking accuracy uses \(K=256\) masking patterns at every \(T\). For \llama{}, the analysis compares the original run at temperature \(1.0\) with an additional run at \(2.0\), keeping the other generation settings unchanged. Both runs request \(N=100\) continuations per candidate.
 
-The first check records how often the generated text contains surface-form problems. The \emph{artifact rate} is taken directly from the ranking experiment: it averages the fractions of flagged outputs across candidate pools before filtering, including distractor pools. A higher rate means that more outputs trigger the heuristic in Section~\ref{subsec:generation_cleanup}. For the remaining measurements, unflagged continuations from the gold readings are pooled within each benchmark item. This allows their spread, predictability, and word overlap to be examined alongside the frequency of the excluded artifacts.
+The first measure is the \emph{artifact rate} saved by the ranking experiment, based on the checks in Section~\ref{subsec:generation_cleanup}. For each candidate pool, the rate counts flagged continuations with a usable per-token loss gap and divides by the total number selected for scoring. A flagged continuation without a usable gap counts only in the denominator, so the rate reflects score availability as well as text problems. The reported rate gives equal weight to each candidate pool, including the distractor pools (Appendix~\ref{app:primary-artifact-rate}).
 
-Within these pools, \emph{Mean Cosine Distance} (MCD) asks how much the continuations differ in embedding space. Similar continuations have a low MCD; a higher value indicates more spread. This summary is defined here by averaging standard cosine distances. Let \(\mathcal{C}=(y_1,\ldots,y_m)\) contain the \(m\) unflagged continuations for one item, and let \(e(y_i)\) be the embedding of continuation \(y_i\). Cosine similarity compares the directions of two embeddings:
+Unlike the artifact rate, the other three measures use only continuations prompted by gold readings. For each AMBIENT example, the analysis pools the non-empty, unflagged continuations from those prompts. These measures use the texts themselves, so a continuation can be included even if its per-token ranking loss gap is unavailable. The analysis uses the saved continuation pools, which do not retain both sets of continuations in full when both sentences in an example are ambiguous (Appendix~\ref{app:recovered_ranking_archive}).
+
+To measure how much the retained continuations vary within an example, the analysis compares their embeddings. The dataset analysis in Section~\ref{subsec:ambient_similarity} used this approach on annotated readings; here it is applied to generated text. The \emph{Mean Cosine Distance} (MCD) averages the cosine distances between pairs of continuations in a pool. Let \(\mathcal{C}=(y_1,\ldots,y_m)\) be the list of \(m\) retained continuations for one example, and let \(e(y_i)\) be the embedding of continuation \(y_i\) from \texttt{all-MiniLM-L6-v2} \cite{reimers2019sentence}. The calculation starts with cosine similarity, which compares the directions of two embeddings:
+
 \begin{equation} \label{eq:continuation_cosine_similarity}
-    \operatorname{sim}(e(y_i),e(y_j))
-    =\frac{e(y_i)\cdot e(y_j)}
-    {\lVert e(y_i)\rVert\,\lVert e(y_j)\rVert}.
+    \operatorname{sim}(e(y_i),e(y_j))=\frac{e(y_i)\cdot e(y_j)}{\lVert e(y_i)\rVert\,\lVert e(y_j)\rVert}.
 \end{equation}
-The embeddings come from \texttt{all-MiniLM-L6-v2} \cite{reimers2019sentence}. Subtracting cosine similarity from one gives cosine distance. MCD takes every unordered pair of continuations and averages these distances:
+
+Cosine distance is one minus cosine similarity, so more similar embeddings have smaller distances. The condition \(i<j\) leaves out self-comparisons and counts each pair once. That gives \(m(m-1)/2\) distances for a pool of \(m\) continuations. MCD divides their sum by this number:
+
 \begin{equation} \label{eq:mcd}
-    \mathrm{MCD}(\mathcal{C})=\frac{2}{m(m-1)}
-    \sum_{1\leq i<j\leq m}
-    \left(1-\operatorname{sim}(e(y_i),e(y_j))\right).
+    \mathrm{MCD}(\mathcal{C})=\frac{2}{m(m-1)}\sum_{1\leq i<j\leq m}\left(1-\operatorname{sim}(e(y_i),e(y_j))\right).
 \end{equation}
-The factor outside the sum divides by the number of pairs. Averaging gives each pair equal weight and produces one spread value for the item.
 
-Greater spread could reflect varied, well-formed continuations or text that has become difficult to interpret. To help assess the latter possibility, a frozen reference language model scores how predictable each continuation is. The established \emph{perplexity} measure is lower when the reference model assigns higher probabilities to the observed tokens. The primary reference is LLaMA, which evaluates outputs from both generators; repeating the analysis with Pythia checks whether the result depends on that choice \cite{biderman2023pythia}.
+For each AMBIENT example with at least two retained continuations, MCD gives a single value. The higher it is, the farther apart the continuations are on average in the embedding space.
 
-The calculation uses the same next-token negative log probabilities as the autoregressive NLL in Equation~\ref{eq:ar_nll}, now supplied by the fixed reference model. Let \(L_{\mathrm{ref}}\) be the number of non-padding positions it can predict, and let \(p_{\mathrm{ref}}(w_t\mid h_t)\) be its probability for token \(w_t\) given the preceding tokens \(h_t\). Dividing the summed losses by \(L_{\mathrm{ref}}\) and exponentiating gives
+\begin{samepage}
+A high MCD can accompany varied, well-formed continuations, but outputs that are hard to interpret can also be far apart in embedding space. The analysis therefore also measures how predictable each continuation is to a reference language model, using \emph{perplexity}. Lower perplexity means the reference model finds the continuation easier to predict. The same reference model, \llama{}, scores continuations from both generators. Since \llama{} also generated some of these texts, the analysis repeats the comparison with Pythia to see whether the pattern holds with another reference model \cite{biderman2023pythia}.
+
+\end{samepage}
+
+\begin{samepage}
+The reference model scores each continuation \(y\) on its own, without the prompt used to generate it. The calculation uses the next-token probabilities introduced in Equation~\ref{eq:ar_nll}, but the context comes from the tokenized continuation alone. Let \(w_t\) be the token at the \(t\)-th scored position and \(h_t\) the tokens that precede it. The reference model assigns it probability \(p_{\mathrm{ref}}(w_t\mid h_t)\). Perplexity is the exponential of the mean negative log probability over the \(L_{\mathrm{ref}}\) scored positions, excluding padding:
 \begin{equation} \label{eq:reference_ppl}
-    \mathrm{PPL}_{\mathrm{ref}}(y)=
-    \exp\!\left(-\frac{1}{L_{\mathrm{ref}}}
-    \sum_{t=1}^{L_{\mathrm{ref}}}
-    \log p_{\mathrm{ref}}(w_t\mid h_t)\right).
+    \mathrm{PPL}_{\mathrm{ref}}(y)=\exp\!\left(-\frac{1}{L_{\mathrm{ref}}}\sum_{t=1}^{L_{\mathrm{ref}}}\log p_{\mathrm{ref}}(w_t\mid h_t)\right).
 \end{equation}
-Each continuation is scored on its own, excluding the original generation prompt. The value therefore describes predictability of the generated text. It is an indirect check on fluency: an unusual but well-formed continuation can also have high perplexity.
+Perplexity measures predictability under the reference model, not fluency as judged by a reader. An unusual but well-formed continuation can still have high perplexity.
 
-Conversely, low spread or low perplexity may accompany outputs that mostly repeat the prompt. \emph{Directed lexical overlap} (LexO) checks this possibility by measuring the share of the continuation's vocabulary already present in the prompt. This summary is defined here from standard set overlap. Let \(\mathcal{V}_x\) and \(\mathcal{V}_y\) be the sets of lowercased words in the prompt and continuation after removing the stop words introduced in Section~\ref{subsec:ambient_similarity}. The overlap is
+\end{samepage}
+
+The final measure looks at shared wording. \emph{Directed lexical overlap} (LexO) gives the share of a continuation's distinct words that also occur in the original ambiguous sentence. Using that sentence rather than the gold reading that prompted generation gives all continuations for an example the same reference. The analysis lowercases both texts and removes common stop words such as ``the,'' ``a,'' and ``and.'' Let \(\mathcal{V}_x\) be the set of remaining words in the ambiguous sentence and \(\mathcal{V}_y\) the corresponding set for the continuation. The overlap is:
 \begin{equation} \label{eq:lexical_overlap}
-    \mathrm{LexO}(\mathcal{V}_x,\mathcal{V}_y)
-    =\frac{|\mathcal{V}_x\cap\mathcal{V}_y|}{|\mathcal{V}_y|}.
+    \mathrm{LexO}(\mathcal{V}_x,\mathcal{V}_y)=\frac{|\mathcal{V}_x\cap\mathcal{V}_y|}{|\mathcal{V}_y|}.
 \end{equation}
-The denominator makes the measure directional: it uses the continuation's vocabulary as the reference set. A high value indicates that much of this vocabulary already appears in the prompt. This can reflect copying, although shared words can also be needed for a relevant continuation. If no continuation words remain after stop-word removal, LexO is defined as zero.
 
-To compare generation settings, MCD is averaged across items with equal weight; an item needs at least two unflagged continuations for a pairwise distance. Perplexity is summarized over individual continuations by both its median and mean, because large perplexity values can strongly affect the mean. LexO is also averaged over individual continuations. Each setting is therefore reported with an item-level MCD and continuation-level summaries of perplexity and LexO beside its ranking accuracy.
+If only two distinct words remain in a continuation after preprocessing and both occur in the ambiguous sentence, LexO is 1, even if most of that sentence's vocabulary does not appear in the continuation. Shared wording does not by itself show that the model copied text: the continuation may simply refer to the same people or objects. If no words remain in the continuation after preprocessing, LexO is set to zero.
 
-A supplementary length analysis checks whether changes in ranking accuracy or perplexity coincide with shorter or longer generations. It reports average word and token counts for all outputs and separately for flagged and unflagged outputs. These measurements show whether a ranking gain accompanies stable text quality or changes such as shorter continuations and more artifacts.
+For each generation setting, the analysis averages the available MCD values, giving each AMBIENT example with a value equal weight regardless of how many continuations it contributes. Perplexity and LexO are summarized over individual continuations instead. LexO is reported as a mean. For finite perplexity values, the analysis reports both the median and the mean, since a few unusually high values can pull up the mean. The summaries and the stored artifact rate are reported alongside ranking accuracy to show how these measures vary across settings.
 
-The comparison uses the generation parameters of the ranking runs in Section~\ref{subsec:study1}. The additional \llama{} run changes temperature from 1.0 to 2.0, retaining 100 continuations per candidate and the other sampling parameters. Sentence embeddings use \texttt{all-MiniLM-L6-v2}; the perplexity references are the \llama{} base model and \texttt{EleutherAI/\allowbreak pythia-410m-\allowbreak deduped}. LexO uses the same regular-expression word extraction and stop-word list as the dataset similarity analysis.
+\subsection{Reading Coverage in Free Continuations (RQ2)} \label{subsec:task3}
+The ranking experiment generates continuations from supplied readings and distractors, and the quality analysis examines those outputs. In the free-continuation experiment, each model instead continues the ambiguous sentence itself, without being given one of its readings. The annotated readings serve as evaluation targets: after generation, the analysis compares the continuations with them using sentence embeddings and an NLI classifier.
 
-\subsection{Reading Coverage in Free Continuations} \label{subsec:task3}
-The coverage experiment asks which readings receive support when a model continues an ambiguous sentence without being shown the alternatives. Each model generates a pool of continuations, which are then compared with AMBIENT's gold readings using embeddings and an NLI classifier. This answers the second research question, particularly whether one reading receives little or no support even when the outputs vary. Here, the \emph{least-covered reading} means the reading with the lowest measured coverage in the generated pool, not necessarily a reading that is rare in ordinary language use.
+A pool can contain many different continuations that all develop the same reading. The evaluation therefore separates variation within the pool from coverage of the annotated readings. To describe variation, it measures how far apart the continuations are in embedding space and how clearly they form groups. To estimate coverage, one measure assigns each continuation to its closest reading in embedding space, while the other checks whether each reading is predicted to follow from the continuation. Both report the share for the \emph{least-covered reading}: the smallest assignment or predicted entailment share across readings. A high share for one reading therefore cannot hide a low share for another.
 
-To make this comparison, each selected sentence must have at least two distinct gold readings. For a premise-side item, the ambiguous premise is the generation prompt and its disambiguated premises are the evaluation targets; hypothesis-side items are handled analogously. When AMBIENT marks both sentences as ambiguous, a fixed rule selects the premise.
+\subsubsection{Generation and Coverage Measures}
+Free continuation needs one prompt per AMBIENT pair. The experiment therefore selects the sentence before generation: it uses the premise if AMBIENT marks it as ambiguous, and the hypothesis otherwise. In ranking, by contrast, both ambiguous sentences are processed and the choice of record comes at aggregation (Section~\ref{subsec:study1}). The coverage analysis uses the annotated readings of the selected sentence as evaluation targets.
 
-In the music-school item from Section~\ref{subsec:ambient_dataset_structure}, for example, the main prompt is ``I don't know how big the music school is.'' The generated continuations are subsequently compared with the attendance and building-size versions of that premise. The unchanged hypothesis is not part of this generation prompt.
+In the music-school example from Section~\ref{subsec:ambient_dataset_structure}, both models receive the same prompt: ``I don't know how big the music school is.'' Neither model sees the accompanying hypothesis or a disambiguated version of the premise. After generation, the analysis compares the continuations with the two annotated versions of the premise, one about attendance and the other about the size of the building.
 
-The same item is also tested with a disambiguated control prompt. By stating one interpretation explicitly, the control tests whether resolving the input changes the pattern of generated readings. It uses the first disambiguation of the selected premise or hypothesis in the released AMBIENT file, with the same stored reading chosen for both models.
+To check whether differences between the models also occur when a reading is supplied, the experiment adds a disambiguated control. Instead of continuing the ambiguous sentence, both models continue its first annotated reading in the released AMBIENT file. Only the generation prompt changes: the analysis still compares the continuations with all annotated readings of the selected sentence, not just the one supplied as the prompt.
 
-For either prompt condition, the selected sentence is followed by a space and passed directly to the model to continue. A prompt-format ablation inserts an opening quotation mark immediately after that sentence. In AMBIENT's ranking format, the quotation mark instead precedes the input sentence \cite{liu2023ambient}. Both formats place the next generated token inside an open quotation, but only the ranking format also encloses the input sentence. The ablation tests whether this difference in prompt format changes the continuation results.
+Before evaluation, straight and curly double quotation marks are removed from the generated continuations. Unlike the quality analysis, the main coverage analysis keeps every continuation that remains non-empty, including repeated texts and texts that would be flagged by the artifact checks. Keeping these outputs preserves how often they occur in the sampled pool. Identical annotated reading texts, by contrast, count only once because they provide the same comparison target. An example enters the evaluation only if at least two continuations and two distinct reading texts remain.
 
-Initial output processing removes surrounding quotation marks. The primary analysis retains every non-empty output, including exact duplicates and outputs marked by the general artifact heuristic, because these are part of the sampled continuation distribution. After duplicate gold strings are removed, an item is evaluable when it has at least two non-empty continuations and two distinct same-side gold readings.
+To measure how far apart the retained continuations are, the analysis uses the Mean Cosine Distance (MCD) introduced in the quality analysis (Equation~\ref{eq:mcd}). It embeds the continuations with \texttt{all-MiniLM-L6-v2} and normalizes the vectors to unit length. MCD averages the pairwise cosine distances within each pool and is calculated separately for the ambiguous and disambiguated prompt conditions.
 
-The analysis begins with the overall spread of each pool, summarized by MCD. It next asks whether the outputs separate into as many groups as AMBIENT supplies readings, using the silhouette score. The final two measures connect the outputs to those readings: MTC-Cos assigns every continuation to its nearest gold reading, while MTC-NLI tests whether a classifier finds direct support for each one. These two coverage measures are defined in this thesis; MCD uses the calculation above, and silhouette is an established clustering measure.
-
-For overall spread, continuations are embedded with \texttt{all-MiniLM-L6-v2} and normalized. Applying \emph{Mean Cosine Distance} from Equation~\ref{eq:mcd} gives the same measure used in the quality analysis, now for continuations of an ambiguous or disambiguated prompt. Larger values indicate more dispersed embeddings.
-
-Pools with similar overall spread can still differ in how their continuations form groups. To examine this structure, \(k\)-means partitions the continuations into \(k=n_G\) clusters, where \(n_G\) is the number of distinct gold readings for the selected premise or hypothesis. This uses the benchmark's reading count while letting the generated embeddings determine the groups. The \emph{silhouette score} is higher when continuations lie close to their own cluster and farther from the nearest other cluster \cite{macqueen1967some,rousseeuw1987silhouettes}. For continuation \(y_j\), \(a(j)\) is its average cosine distance to the other members of its cluster. Its average distance to each other cluster is also calculated, and \(b(j)\) is the smallest of these averages. Their difference gives the numerator of the silhouette value:
+Two pools can have similar MCD values even if only one contains clearly separated groups. To tell these cases apart, the analysis uses \(k\)-means to group the continuation embeddings into \(k\) clusters, with \(k\) set to the number \(n_G\) of distinct annotated readings. The readings set the number of clusters, and the continuation embeddings determine the assignments. The \emph{silhouette score} compares how close each continuation is to its own cluster and to the nearest other cluster \cite{macqueen1967some,rousseeuw1987silhouettes}. For continuation \(y_j\), let \(a(j)\) be the mean cosine distance to the other members of its own cluster. The analysis also computes the mean cosine distance to the members of each other cluster; \(b(j)\) is the smallest of those means. The resulting silhouette value is
 \begin{equation} \label{eq:silhouette}
     s(j)=\frac{b(j)-a(j)}{\max\{a(j),b(j)\}}.
 \end{equation}
-The reported score averages \(s(j)\) over continuations. Values near zero indicate little separation; a negative value for an individual continuation means it is closer on average to another cluster. The score is omitted when too few continuations or too little variation prevents a valid partition.
 
-To examine which readings the outputs express, each continuation is compared directly with the gold readings. \emph{Minimum Target Coverage under Cosine Similarity} (MTC-Cos) asks whether every supplied reading receives a share of the outputs. It assigns each continuation to its nearest reading and reports the smallest share, so higher values indicate more balanced assignment across the readings. Let \(\mathcal{C}=(y_1,\ldots,y_m)\) contain the \(m\) continuations for one prompt and \(\mathcal{G}=\{g_1,\ldots,g_{n_G}\}\) its \(n_G\) gold readings. Using their embeddings \(e(\cdot)\), each continuation is assigned to the reading with the highest cosine similarity. In the expression below, \(\arg\max\) returns the index of that reading. Counting how often this index is \(i\) and dividing by the pool size gives reading \(g_i\)'s assignment share:
+For a continuation in a cluster with at least two members, a positive \(s(j)\) means that it is closer on average to its own cluster than to the nearest other cluster. A negative value means the reverse, and a value near zero means the two average distances are similar. The silhouette score for the pool is the mean of the individual values. A higher score indicates clearer separation under the chosen grouping. The analysis reports a score only if there are more than \(k\) continuations, MCD exceeds \(10^{-5}\), and the score is defined for the resulting partition. Appendix~\ref{app:task3-robustness} gives the convention for clusters with a single member.
+
+Even well-separated clusters can contain different ways of continuing the same reading. To estimate coverage, the analysis therefore compares each continuation directly with the annotated readings. The first of the two \emph{minimum target coverage} (MTC) measures, \emph{Minimum Target Coverage under Cosine Similarity} (MTC-Cos), assigns each continuation to the reading whose embedding has the highest cosine similarity to its own.
+
+Once each continuation has been assigned, the analysis counts the assignments for each reading. Let \(\mathcal{C}=(y_1,\ldots,y_m)\) be the pool of \(m\) continuations and \(\mathcal{G}=\{g_1,\ldots,g_{n_G}\}\) the set of distinct annotated readings. For each continuation \(y_j\), the \(\arg\max\) in the equation returns the index of its closest reading. The indicator counts one if that index is \(i\), and zero otherwise. Dividing the count by \(m\) gives the assignment share \(\gamma_i^{\mathrm{cos}}\) for reading \(g_i\):
 \begin{equation} \label{eq:mtc_cos_share}
-    \gamma_i^{\mathrm{cos}}
-    =\frac{1}{m}\sum_{j=1}^{m}
-    \mathbf{1}\!\left[i=\arg\max_{1\leq h\leq n_G}
-    \operatorname{sim}(e(y_j),e(g_h))\right].
+    \gamma_i^{\mathrm{cos}}=\frac{1}{m}\sum_{j=1}^{m}\mathbf{1}\!\left[i=\arg\max_{1\leq h\leq n_G}\operatorname{sim}(e(y_j),e(g_h))\right].
 \end{equation}
-The indicator contributes one when \(g_i\) is the nearest reading to \(y_j\) and zero otherwise. MTC-Cos then selects the smallest reading-specific share:
+
+MTC-Cos reports the smallest of these shares. If a reading receives no assignments, the score is therefore zero, no matter how many continuations are assigned to the other readings:
 \begin{equation} \label{eq:mtc_cos}
-    \mathrm{MTC\mbox{-}Cos}(\mathcal{C},\mathcal{G})
-    =\min_{1\leq i\leq n_G}\gamma_i^{\mathrm{cos}}.
+    \mathrm{MTC\mbox{-}Cos}(\mathcal{C},\mathcal{G})=\min_{1\leq i\leq n_G}\gamma_i^{\mathrm{cos}}.
 \end{equation}
-For the music-school item described above, suppose 72 of 100 continuations are assigned to the attendance reading and 28 to the building-size reading. MTC-Cos is then \(28\%\), the share of the less-covered target. Every continuation contributes to exactly one reading, even when it is not a good realization of either one.
 
-This forced assignment gives even unrelated text a nearest reading. \emph{Minimum Target Coverage under NLI} (MTC-NLI) adds a stricter check: whether a continuation entails the reading according to an NLI classifier. Each reading is checked independently, and a higher minimum support share means that even the least-covered reading receives support from more of the pool. A RoBERTa-large model fine-tuned on MultiNLI receives the continuation as its premise and an AMBIENT gold reading as its hypothesis \cite{liu2019roberta,williams2017broad}. It assesses the continuation alone.
+Suppose MTC-Cos assigns 72 of 100 continuations in the music-school example to the attendance reading and the remaining 28 to the building-size reading. The score is \(28\%\), the smaller of the two assignment shares. This does not mean that \(28\%\) of the continuations express the building-size reading: every continuation is assigned to its closest reading, even when it is unrelated to both.
 
-For example, ``It has about 300 students'' concerns attendance, but does not by itself entail the gold sentence ``I don't know how many people attend the music school'': reporting attendance does not assert the speaker's lack of knowledge. By contrast, ``I have no idea how many people attend the music school'' expresses that lack of knowledge directly.
-
-\begin{samepage}
-A pair counts as support when entailment is the classifier's highest-scoring class. Averaging these decisions across the pool gives the support share for reading \(g_i\):
-\begin{equation} \label{eq:mtc_nli_share}
-    \gamma_i^{\mathrm{NLI}}
-    =\frac{1}{m}\sum_{j=1}^{m}
-    \mathbf{1}\!\left[\operatorname{NLI}(y_j,g_i)
-    =\text{entailment}\right].
-\end{equation}
-\end{samepage}
-Unlike the exclusive MTC-Cos assignment, an NLI decision for one reading does not exclude support for another. A continuation can therefore support several readings or none. MTC-NLI takes the smallest of the resulting support shares:
-\begin{equation} \label{eq:mtc_nli}
-    \mathrm{MTC\mbox{-}NLI}(\mathcal{C},\mathcal{G})
-    =\min_{1\leq i\leq n_G}\gamma_i^{\mathrm{NLI}}.
-\end{equation}
-If the NLI classifier finds entailment support for the attendance and building-size readings in 45 and 12 of 100 continuations, MTC-NLI is \(12\%\). For either MTC measure, a larger value means that the least-covered reading receives a larger share of assignments or support. A value of zero means that at least one reading receives none.
-
-The two metrics also have different attainable ranges. MTC-Cos assignments sum to one, so even perfectly balanced coverage gives at most \(1/n_G\), or \(50\%\) for two readings. NLI support shares can overlap: if every continuation supports every reading, MTC-NLI reaches \(100\%\). The two measures are therefore compared separately between models.
-
-Figure~\ref{fig:reading_coverage_intuition} summarizes why the measures can lead to different conclusions. A dispersed pool may still leave one target poorly covered, while a clear two-group partition does not by itself show that either group entails the annotated readings.
+Figure~\ref{fig:reading_coverage_intuition} shows why spread alone does not tell us which readings receive assignments. In panel~(a), the continuations are spread out but are all assigned to the same reading. Panel~(b) shows the contrast: both readings receive assignments.
 
 \input{figures/reading_coverage_intuition}
 
-For the primary comparison, each metric is calculated per item and then macro-averaged across evaluable items. Every item receives equal weight despite differences in retained pool size. The calculation uses MiniLM embeddings and RoBERTa's argmax entailment decision.
+Instead of choosing the closest reading, \emph{Minimum Target Coverage under NLI} (MTC-NLI) uses a classifier to predict whether the full statement of each annotated reading follows from the continuation alone. The classifier, RoBERTa-large fine-tuned on MultiNLI, checks each pair separately, with the continuation as the NLI premise and the annotated reading as the hypothesis \cite{liu2019roberta,williams2017broad}.
 
-One set of robustness checks varies these auxiliary models. It repeats the embedding measurements with MPNet \cite{song2020mpnet}, replaces the NLI classifier with DeBERTa MNLI \cite{he2021deberta}, and applies RoBERTa entailment thresholds of \(0.5\), \(0.7\), and \(0.9\). A separate sampling comparison asks whether restricting lower-probability token choices changes the spread of the pool or support for its least-covered reading.
+Take the continuation used in the ranking example: ``It has about 300 students.'' The student count points to the attendance reading, but it does not imply the annotated statement ``I don't know how many people attend the music school.'' The count alone does not tell us what the speaker knows. By contrast, ``I have no idea how many people attend the music school'' states that lack of knowledge explicitly.
 
-The main generation setting evaluates \llama{} and \llada{}, with \(T=128\) reverse updates for \llada{}. Each prompt produces \(N=100\) continuations, stopping at the first detected sentence boundary or after 32 new tokens. The default configuration uses temperature \(1.0\), top-\(p\) \(1.0\), and top-\(k\) \(0\). The more concentrated setting lowers the temperature to \(0.8\), retains a top-\(p\) mass of \(0.9\), and restricts sampling to the 50 highest-probability tokens. Per-item seed offsets are fixed within each run.
+Read together with its prompt, a continuation can make a reading clear even if the full annotated statement does not follow from the continuation alone. MTC-NLI can therefore miss a reading even when the classifier judges the pair correctly.
 
-\newpage
-\subsection{Supporting Probing Experiments} \label{subsec:task4}
-The probing experiments provide two views of the models' internal representations. The first asks whether disambiguation makes the entailment or contradiction label easier to predict from a selected hidden state. A linear classifier is fitted at every layer, and an unambiguous NLI condition supplies a reference for the resulting layerwise pattern \cite{alain2016understanding,tenney2019bert}. The second asks how disambiguation changes the geometry of all token states in the affected sentence. It uses an adapted VNE statistic and compares gold disambiguations with distractor and cross-instance replacements.
+\begin{samepage}
+For the main MTC-NLI result, a continuation counts as support for a reading only if entailment is the classifier's highest-scoring label. Let \(\operatorname{NLI}(y_j,g_i)\) denote that label for continuation \(y_j\) paired with annotated reading \(g_i\): entailment, neutral, or contradiction. Dividing the number of entailment predictions for that reading by the pool size \(m\) gives its support share \(\gamma_i^{\mathrm{NLI}}\):
+\begin{equation} \label{eq:mtc_nli_share}
+    \gamma_i^{\mathrm{NLI}}=\frac{1}{m}\sum_{j=1}^{m}\mathbf{1}\!\left[\operatorname{NLI}(y_j,g_i)=\text{entailment}\right].
+\end{equation}
+\end{samepage}
+MTC-Cos assigns each continuation to exactly one reading. The NLI classifier, by contrast, checks each reading separately, so the same continuation can count toward several readings or none. As with MTC-Cos, the final step is to take the smallest share across the annotated readings:
+\begin{equation} \label{eq:mtc_nli}
+    \mathrm{MTC\mbox{-}NLI}(\mathcal{C},\mathcal{G})=\min_{1\leq i\leq n_G}\gamma_i^{\mathrm{NLI}}.
+\end{equation}
+\begin{samepage}
+In the same hypothetical pool of 100 music-school continuations, suppose the classifier predicts entailment for the attendance reading in 45 continuations and for the building-size reading in 12. Both shares use the full pool as the denominator. MTC-NLI is therefore \(12\%\), the smaller support share.
+\par
+\end{samepage}
 
-The preceding output experiments use AMBIENT's ambiguous sentences and gold readings directly as prompts or scoring targets. The label-prediction analysis instead constructs new premise--hypothesis inputs from readings labeled entailment or contradiction; neutral readings are excluded. To test how much explicit disambiguation helps label prediction, it compares replacing only one ambiguous sentence with supplying the complete gold pair.
+The \(28\%\) and \(12\%\) in the music-school example are not directly comparable. For MTC-Cos, the assignment shares sum to one, so with \(n_G\) readings their minimum is at most \(1/n_G\), or \(50\%\) for two readings. For MTC-NLI, support can overlap across readings. The minimum can reach \(100\%\) if every continuation is predicted to entail every reading. The analysis therefore compares the models within each measure.
 
-For one gold reading \(r\), let \(P_{\mathrm{orig}}\) and \(H_{\mathrm{orig}}\) denote the original AMBIENT premise and hypothesis, and let \(P_r\) and \(H_r\) denote their explicitly disambiguated versions. The \textit{single-side disambiguated} condition uses \((P_r,H_{\mathrm{orig}})\) for a premise-side record and \((P_{\mathrm{orig}},H_r)\) for a hypothesis-side record. If both sides are marked ambiguous, it creates one record of each kind; in each record, the unchanged sentence retains its original ambiguous wording. The \textit{fully disambiguated} condition instead uses the complete gold pair \((P_r,H_r)\).
+Coverage can be low in the disambiguated control even when the continuations fit the supplied reading. If the attendance reading is used as the prompt, for example, most continuations may be about attendance. The building-size reading remains an evaluation target. If few continuations are assigned to it or predicted to entail it, the corresponding MTC score will be low.
 
-AMBIENT item 87325 illustrates the distinction. Both original sentences are ambiguous, and the table shows one of its entailment readings:
+The measures above describe individual continuation pools. To summarize each model and prompt condition, the analysis averages each measure across the AMBIENT examples for which it is available. Each contributing example has equal weight, even if its pool contains more continuations than others.
+
+\FloatBarrier
+\subsubsection{Configurations and Robustness Checks}
+In the main comparison, the model receives the selected sentence followed by a space, with no additional cue. The embedding-based measures use MiniLM, and MTC-NLI counts support when entailment is RoBERTa's highest-scoring label. To check whether the differences between the models persist, the analysis varies two parts of the procedure: how the same continuations are evaluated and how new continuations are generated.
+
+The evaluation checks reuse the same continuation pools. The first repeats the embedding-based measurements with MPNet instead of MiniLM \cite{song2020mpnet}. The second replaces RoBERTa with a DeBERTa classifier trained on MultiNLI but keeps the rule that entailment must be the highest-scoring label \cite{he2021deberta}. The third keeps RoBERTa and counts a continuation as support if its entailment score for the reading meets or exceeds a fixed threshold. The analysis tests three thresholds separately: \(0.5\), \(0.7\), and \(0.9\).
+
+The generation checks use new continuation pools. One uses more concentrated sampling to test whether the continuations differ in how far apart they are in embedding space and how often they are predicted to entail the annotated readings. The other tests whether the model differences persist when an opening quotation mark is added after the space at the end of the prompt. The ranking experiment also uses an opening quotation mark, but places it before the input sentence, following AMBIENT \cite{liu2023ambient}.
+
+Both models are asked to generate \(N=100\) continuations per prompt, with a limit of 32 new tokens per continuation. Unlike in the ranking sweep, the number of reverse updates for \llada{} stays fixed at \(T=128\). The default nominal sampling settings are temperature \(1.0\), top-\(p=1.0\), and top-\(k=0\). The more concentrated sampling check changes these to temperature \(0.8\), top-\(p=0.9\), and top-\(k=50\). After generation, each continuation is truncated at the first detected sentence boundary, if there is one. Each example has a fixed seed offset within its run. Appendix~\ref{app:model_backends} explains how the \llada{} backend applies the sampling settings.
+
+MCD and silhouette describe how far apart the continuations are and how clearly they form groups. The coverage measures instead focus on the least-covered reading, using nearest-reading assignments or predicted entailment. Section~\ref{subsec:task3_results} reports all four measures for both prompt conditions.
+
+\subsection{Supporting Analyses of Hidden States} \label{subsec:task4}
+The preceding experiments compare the models through the texts they generate or score. Two supporting analyses instead examine their internal representations, or hidden states, layer by layer. The first uses linear classifiers to predict NLI labels and checks whether differences between the models also appear on unambiguous NLI pairs \cite{alain2016understanding,tenney2019bert}. The second examines how the arrangement of token representations changes when an ambiguous sentence is replaced by one of its annotated readings. It then checks whether replacing the sentence with a distractor or a reading from another example produces similar changes.
+
+\subsubsection{NLI Probing}
+The probing task is to predict the annotated NLI label: entailment or contradiction. The AMBIENT inputs are therefore constructed from readings with one of those labels, leaving out neutral readings. For each input pair, the language model processes the premise and hypothesis together, and the analysis extracts one hidden-state vector per layer. Each layer has a separate linear classifier trained on its vectors. Comparing their accuracy on inputs not used for training shows how readily the label can be predicted from each layer's representations.
+
+The analysis compares label prediction when one ambiguous sentence is rewritten and when the complete annotated pair is supplied. In the \textit{single-side disambiguated} condition, it replaces one sentence marked as ambiguous with its version from the annotated pair and leaves the other sentence unchanged. If both sentences are marked as ambiguous, it creates two inputs, replacing a different sentence in each. The \textit{fully disambiguated} condition uses the complete annotated pair. The following example shows what these inputs look like.
+
+In AMBIENT item 87325, both original sentences are ambiguous. Table~\ref{tab:task4_construction_example} shows them alongside their versions for one annotated reading \(r\). The subscripts \(\mathrm{orig}\) and \(r\) distinguish the original wording from the wording for that reading.
 \begin{table}[H]
     \centering
     \small
@@ -385,181 +379,193 @@ AMBIENT item 87325 illustrates the distinction. Both original sentences are ambi
         \(H_{\mathrm{orig}}\) & Original hypothesis & She gets whatever she wants because she's the boss's daughter. \\
         \(H_r\) & Hypothesis under reading \(r\) & She gets whatever she wants in part because she's the boss's daughter. \\
         \addlinespace[3pt]
-        \multicolumn{2}{@{}l}{\textbf{Selected gold pair and label}} & \((P_r,H_r)\): entailment \\
+        \multicolumn{2}{@{}l}{\textbf{Gold reading \(r\) and its label}} & \((P_r,H_r)\): entailment \\
         \bottomrule
     \end{tabularx}
-    \caption{Original and explicitly disambiguated sentences for AMBIENT item 87325.}
+    \caption{Sentence versions used to construct the probing inputs for AMBIENT item 87325. The entailment label in the final row is AMBIENT's annotation for the complete pair \((P_r,H_r)\).}
     \label{tab:task4_construction_example}
 \end{table}
 
-In this example, one reading contributes the two single-side inputs \((P_r,H_{\mathrm{orig}})\) and \((P_{\mathrm{orig}},H_r)\), but only the fully disambiguated input \((P_r,H_r)\). A single-side input inherits the label of this complete gold pair. Since its unchanged sentence can remain ambiguous, the label identifies the selected reading rather than a unique interpretation of the displayed text; a few identical inputs consequently occur with both labels.
+For the reading shown in the table, the single-side condition produces two inputs: \((P_r,H_{\mathrm{orig}})\) and \((P_{\mathrm{orig}},H_r)\). Both inherit the entailment label from \((P_r,H_r)\), the pair used in the fully disambiguated condition. The label refers to the selected reading, even though the unchanged sentence in each single-side input can still be read in more than one way. Across the 543 original AMBIENT examples, the construction yields 688 single-side and 637 fully disambiguated inputs. Appendix~\ref{app:task4-dataset-construction} explains how repeated inputs are counted.
 
-Across all 543 ambiguous items, the construction gives 688 single-side and 637 fully disambiguated inputs. The first set is larger because a reading from an item with ambiguity in both sentences can contribute one input per side. Appendix~\ref{app:task4-dataset-construction} documents duplicate handling and the conflicting text--label records.
+Each pair is inserted into a prompt with separate fields for the premise and hypothesis, followed by the question \textit{``Does the premise entail or contradict the hypothesis?''} and the cue \textit{``Answer:''}. Neither model generates an answer. Instead, the analysis takes one hidden-state vector from each transformer block, excluding the initial token embeddings. For \llama{}, it uses the last non-padding prompt token, which can attend to the preceding text. For \llada{}, it appends a \texttt{[MASK]} token that can attend to the full prompt and reads the vector at that position. For each model, the rule for choosing this position stays the same across input conditions.
 
-An unambiguous control tests whether a similar layerwise pattern appears on NLI pairs that require no disambiguation. Separate sets are matched to the two probe conditions by label and approximate prompt length. Each contains 360 pairs, of which 216 are entailment and 144 contradiction; Appendix~\ref{app:task4-dataset-construction} records the matching procedure.
+Using these vectors, the analysis fits a separate L2-regularized logistic-regression probe for each model, layer, and input condition. It evaluates the probes with five-fold cross-validation, creating the folds independently of AMBIENT's original development/test split. All inputs derived from the same original example stay in one fold so that variants of an example cannot appear in both training and test data. The split also approximately preserves the label proportions across folds. Each fold in turn serves as the test set. The other four folds are used to fit both the feature standardization and the classifier. Within each input condition, both models and all layers use the same folds.
 
-In all probe conditions, each NLI pair is inserted into a prompt with a premise field, a hypothesis field, the question \textit{``Does the premise entail or contradict the hypothesis?''}, and the final cue \textit{``Answer:''}.
-
-Each prompt is then passed through the language model to obtain a vector for the probe at every transformer block. Its dimension \(d\) is the model's hidden size. For \llama{}, the vector is taken from the final non-padding prompt token, which has access to all preceding text through causal attention. For \llada{}, a \texttt{[MASK]} token is appended and its state is used. These choices place the readout after the full prompt: LLaMA's final token sees all preceding text, while LLaDA's appended mask can attend bidirectionally to the complete pair. The readout remains fixed across input conditions, with the embedding layer excluded.
-
-With these vectors as input, a separate L2-regularized logistic-regression classifier is fitted at every layer to predict the NLI label. Five-fold cross-validation measures its accuracy on held-out items. In each round, four folds provide training data and the fifth provides test data; features are standardized using the training data. The split approximately preserves the entailment--contradiction ratio and keeps all variants of an original AMBIENT item in the same fold. These folds divide the examples used for probing, independently of AMBIENT's original development/test split. Every layer and both models use the same five splits within that condition.
-
-The probe's mean held-out accuracy and standard deviation across folds are reported alongside the majority-class baseline, since the two labels occur at unequal frequencies.
+For each layer, the analysis reports the mean accuracy across the five test folds, along with the standard deviation to show how much accuracy varies between folds. The majority-class baseline gives the accuracy of always predicting the most frequent label in each condition without using the hidden states. That label is entailment in every condition, but its frequency varies.
 
 \begin{samepage}
-Accuracy shows how often the probe is correct; entropy adds how decisive its predictions are. For a held-out example, let \(p\) be the probability assigned to entailment and \(1-p\) the probability of contradiction. Their standard binary Shannon entropy uses base-two logarithms and is measured in bits \cite{shannon1948mathematical}:
+The probe predicts entailment whether it assigns that label a probability of \(0.51\) or \(0.99\). Accuracy does not capture this difference. To describe how strongly the probe favors one label, the analysis uses binary Shannon entropy \cite{shannon1948mathematical}. For a held-out input, let \(p\) be the probability the probe assigns to entailment and \(1-p\) the probability it assigns to contradiction. The base-two logarithms give the entropy in bits:
 \begin{equation} \label{eq:probe_entropy}
-H_{\text{probe}}(p) = - p \log_2 p - (1-p)\log_2(1-p).
+    H_{\text{probe}}(p)=-p\log_2 p-(1-p)\log_2(1-p).
 \end{equation}
 \end{samepage}
-The entropy is averaged over all held-out examples at a layer. Equal class probabilities give one bit; concentrating probability on either class lowers the value toward zero. Low entropy thus means a decisive probe prediction, which may still be wrong. The probabilities belong to the fitted classifier, not to the language model's output distribution.
+Entropy is one bit when the probe assigns both labels a probability of \(0.5\) and approaches zero when it assigns nearly all probability to either label. For each layer, the analysis calculates entropy for each held-out prediction, then averages those values over all test inputs from the five folds. A low mean entropy means that the probe tends to favor one label strongly, whether or not that label is correct. This describes the probe's predictions, not the language model's own uncertainty.
 
-The probe assesses NLI-label information at a single selected position in a prompt containing both the premise and the hypothesis. The spectral analysis asks a different question: how does disambiguation change the organization of all token states within a sentence? Here, the model receives one sentence at a time. In Table~\ref{tab:task4_construction_example}, for example, the original premise \(P_{\mathrm{orig}}\) is passed through the model on its own, followed separately by the disambiguated premise \(P_r\). Their token-state spectra are then compared at each layer. The same procedure compares \(H_{\mathrm{orig}}\) with \(H_r\). Each comparison thus concerns two versions of a premise or two versions of a hypothesis, rather than a premise paired with a hypothesis.
+To check whether the layerwise differences between the models also appear on unambiguous inputs, the analysis repeats the probing procedure on unambiguous AMBIENT pairs. Separate matching runs use the single-side and fully disambiguated inputs as references and match by NLI label and approximate prompt length. Both runs use all 360 eligible control pairs. Neither run reduces the disambiguated sets: the probes still use all 688 single-side and 637 fully disambiguated inputs. The control differs from those sets in size and label proportions, but uses the same prompt format and model-specific readout rules. Appendix~\ref{app:task4-dataset-construction} gives the matching details.
 
-This procedure is repeated for every annotated disambiguation, now including readings labeled neutral as well as entailment and contradiction. A reading contributes one comparison for each sentence marked as ambiguous; a both-side reading can therefore contribute both a premise and a hypothesis comparison. Across the same 543 original items, this gives 839 premise comparisons and 378 hypothesis comparisons, totaling 1,217 annotated sentence comparisons. The labels identify the source annotations but are not prediction targets in this analysis; Appendix~\ref{app:task4-dataset-construction} gives the corresponding duplicate count.
+\subsubsection{Token-State Geometry}
+The probe predicts an NLI label from the vector at one token position in a sentence-pair prompt. The spectral analysis instead examines the arrangement of token vectors within a single sentence. Each model processes the original ambiguous sentence and its annotated rewrite separately. At each layer, the analysis compares the arrangement of the vectors in the two versions. For the example in Table~\ref{tab:task4_construction_example}, it compares \(P_{\mathrm{orig}}\) with \(P_r\) and, separately, \(H_{\mathrm{orig}}\) with \(H_r\).
 
-The analysis adapts Kim et al.'s von Neumann entropy (VNE) measure of representations \cite{kim2023vne}. It summarizes whether a few geometric directions dominate the token states or whether their contributions are more evenly distributed. It describes the representation geometry directly, while the probe fits a classifier to NLI labels. For a sentence with \(n\) non-padding tokenizer positions, let \(Z_\ell\in\mathbb{R}^{n\times d}\) contain their \(d\)-dimensional hidden states at layer \(\ell\), one token state per row.
+To compare the two sentence versions, the analysis adapts Kim et al.'s von Neumann entropy (VNE) measure for representations \cite{kim2023vne}. If one direction accounts for most of the token vectors' total squared length, VNE is low. It is higher when that total is spread more evenly across several directions. The analysis calculates one VNE value for each sentence version at each layer.
 
-This adaptation retains the raw token states so that both their directions and their relative magnitudes contribute. Unlike the L2-normalized representations in the original VNE formulation, the rows are not scaled to unit length. They are also not mean-centered: the analysis describes the states themselves, rather than their deviations from the sentence's average state.
+To calculate VNE for one sentence version at layer \(\ell\), the analysis takes one hidden-state vector per non-padding token, including any special tokens added by the tokenizer. Stacking these vectors as rows gives the matrix \(Z_\ell\in\mathbb{R}^{n\times d}\). The \(n\) rows correspond to the retained tokens, and the \(d\) columns to the components of each vector, where \(d\) is the model's hidden size.
 
-To summarize this geometry, the Gram matrix \(G_\ell\) collects the inner products between all pairs of token states. Its trace, \(\operatorname{tr}(G_\ell)\), is the sum of their squared norms. Dividing by that total removes overall magnitude and gives a normalized matrix:
+Unlike Kim et al.'s formulation, which assumes unit-length vectors, this analysis keeps each token vector at its original length. Both direction and length therefore matter: longer vectors contribute more to the total squared length. The vectors are also left uncentered: the analysis does not subtract the sentence's mean token vector from each one.
+
+\begin{samepage}
+The Gram matrix \(G_\ell\) records the inner products of the token vectors stored as rows of \(Z_\ell\). On the diagonal, each vector is paired with itself, so those entries are the squared vector lengths. Their sum is the trace \(\operatorname{tr}(G_\ell)\), the total squared length of all token vectors. Dividing the entire matrix by this total gives \(G_\ell^{\mathrm{norm}}\), whose trace is one:
 \begin{equation} \label{eq:vne_gram}
     \begin{aligned}
         G_\ell &= Z_\ell Z_\ell^\top,\\
-        G_\ell^{\mathrm{norm}}
-        &= \frac{G_\ell}{\operatorname{tr}(G_\ell)}.
+        G_\ell^{\mathrm{norm}} &= \frac{G_\ell}{\operatorname{tr}(G_\ell)}.
     \end{aligned}
 \end{equation}
-The normalized matrix has nonnegative eigenvalues that sum to one. These can be treated as weights for the contributions of different geometric directions. Relative token norms still matter: scaling every state equally leaves the weights unchanged, whereas a particularly large token state can contribute more strongly than the others.
+Trace normalization removes the overall scale without equalizing the contributions of the token vectors. Each diagonal entry now gives the corresponding vector's share of the total squared length.
 
-Let \(\lambda_1,\ldots,\lambda_n\) denote the eigenvalues of \(G_\ell^{\mathrm{norm}}\). The Shannon entropy of these weights has an upper bound of \(\log_2 n\), which depends on the number of token positions. Dividing by this bound gives a value between zero and one for sentences with different token counts:
+The diagonal alone does not show whether the token vectors point in similar or different directions. The eigenvalues of \(G_\ell^{\mathrm{norm}}\) describe how the total squared length is distributed across directions in the representation space. They are nonnegative and sum to one, so the entropy calculation uses them as weights.
+\end{samepage}
+
+\begin{samepage}
+Let \(\lambda_1,\ldots,\lambda_n\) be the eigenvalues of \(G_\ell^{\mathrm{norm}}\). The analysis calculates the Shannon entropy of these weights. For \(n\) weights that sum to one, entropy is highest when all weights are equal, at \(\log_2 n\) bits. This upper bound grows with the number of non-padding tokens. The calculation therefore divides the entropy by \(\log_2 n\) to report it as a fraction of that bound:
 \begin{equation} \label{eq:vne}
-    \mathrm{VNE}(Z_\ell)=
-    -\frac{1}{\log_2 n}\sum_{i=1}^{n}
-    \lambda_i\log_2\lambda_i.
+    \mathrm{VNE}(Z_\ell)=-\frac{1}{\log_2 n}\sum_{i=1}^{n}\lambda_i\log_2\lambda_i.
 \end{equation}
-Zero eigenvalues contribute zero. VNE approaches zero when most spectral mass is concentrated in one direction and rises as the mass is distributed more evenly. The value gives one layerwise summary of how concentrated the sentence's token-state spectrum is.
+At a fixed token count, lower VNE means that the spectral weights are less evenly distributed. VNE is zero if all weight lies in one direction. Zero eigenvalues contribute nothing to the sum, using the convention \(0\log_2 0=0\). Appendix~\ref{app:task4-dataset-construction} explains how the implementation handles inputs with at most one token or a near-zero trace.
 
-For each ambiguous sentence and its replacement, the analysis subtracts the VNE of the ambiguous sentence from that of the replacement at each layer:
+\end{samepage}
+
+To measure what changes when the ambiguous sentence is replaced, the analysis compares their VNE values at the same layer \(\ell\). Let \(Z_\ell^{\mathrm{ambiguous}}\) be the token-state matrix for the original sentence and \(Z_\ell^{\mathrm{comparison}}\) the matrix for its replacement. The analysis subtracts the original sentence's VNE from the replacement's:
 \begin{equation} \label{eq:vne_delta}
-    \Delta\mathrm{VNE}_{\ell}
-    = \mathrm{VNE}(Z_{\ell}^{\mathrm{comparison}})
-    - \mathrm{VNE}(Z_{\ell}^{\mathrm{ambiguous}}),
+    \Delta\mathrm{VNE}_{\ell}=\mathrm{VNE}(Z_{\ell}^{\mathrm{comparison}})-\mathrm{VNE}(Z_{\ell}^{\mathrm{ambiguous}}).
 \end{equation}
-and averages this delta over the sentence comparisons. A negative value means that the replacement has a more concentrated spectrum at that layer; a positive value means that its spectral mass is less concentrated.
+A negative \(\Delta\mathrm{VNE}_\ell\) means that the replacement has lower length-normalized spectral entropy than the original sentence at layer \(\ell\). Because each sentence uses its own token-count bound, this can happen even if the replacement has higher entropy in bits. For each model, layer, and condition, the analysis averages the differences across comparison records, giving each record equal weight. An ambiguous sentence can therefore contribute more than once in the gold-disambiguation condition, but only once in each control.
 
-For a single summary of this layerwise analysis, the main results report the mean delta at the final transformer block. The saved result artifact retains the corresponding values for every layer.
+In the gold-disambiguation condition, the replacement is an annotated rewrite of the same AMBIENT sentence. Each annotated reading can supply a rewrite for every sentence marked as ambiguous. If both sentences are ambiguous, the premise and hypothesis are compared with their respective rewrites separately. Unlike the probe, the VNE calculation does not use the NLI label, so neutral readings are included. The labels still distinguish annotations: the same original and rewritten texts can count as separate records if their labels differ. In total, the 543 AMBIENT examples yield 1,217 comparison records (Appendix~\ref{app:task4-dataset-construction}).
 
-The main comparison replaces the ambiguous sentence with one of its gold disambiguations. A related word replacement might also change the spectrum even though it does not resolve the ambiguity. The \emph{distractor control} tests this case with the fixed distractor for the same premise or hypothesis.
+Rewriting a sentence to make one reading explicit also changes its wording. The \emph{distractor control} checks whether a similar change in VNE occurs when the original sentence is replaced by its stored distractor rather than by an annotated reading. In the music-school example, the distractor changes ``music school'' to ``music library'' without specifying what ``big'' means.
 
-The \emph{cross-instance matched control} addresses a broader possibility: replacing a sentence with any comparable text might produce a similar change. It uses a gold reading from another AMBIENT item, matching premise with premise or hypothesis with hypothesis. The procedure first selects a reference reading from the current item by a fixed rule, then finds a reading elsewhere with the same NLI label and the smallest token-length difference. Each control contains 580 comparisons. Their VNE changes show whether the pattern for gold disambiguations also appears under these alternative replacements.
+The \emph{cross-instance matched control} asks whether a similar change in VNE also occurs when the replacement comes from another AMBIENT example. To choose it, the analysis first selects an annotated reading of the original sentence using a fixed rule (Appendix~\ref{app:task4-dataset-construction}). Among readings from other examples with the same sentence role and NLI label, it picks the one closest in approximate length to that reference reading. The VNE comparison still uses the original ambiguous sentence and the chosen replacement. Each control supplies one replacement per ambiguous sentence, for 580 comparisons per control. The same VNE calculation is used at each layer for both controls and the gold disambiguations.
 
-Probe accuracy and adapted VNE answer complementary questions. The first measures label prediction from one readout vector, while the second describes the spectrum across all token states in a sentence.
+\enlargethispage{\baselineskip}
+For both analyses, the two language models are loaded with 4-bit weights to reduce memory use. The runs use seed 42 and extract hidden states in batches of 16. The logistic-regression probes use the \texttt{lbfgs} solver with at most 2,000 iterations and a fixed regularization parameter of \(C=1\) in every fold.
 
-For both analyses, hidden states are extracted from all transformer blocks while excluding the embedding layer. Both models use 4-bit loading, batch size 16, and seed 42. Each probe is fitted with a maximum of 2,000 solver iterations, using the same model-specific readout position across all probe conditions.
+Section~\ref{subsec:task4_results} compares probe accuracy across layers for the two disambiguation conditions and the unambiguous control. It also describes how prediction entropy varies across layers in the two disambiguation conditions. For the spectral analysis, the section reports the mean change in length-normalized spectral entropy at the final layer for gold disambiguations and both replacement controls. The saved spectral results cover all layers.
 
-\subsection{Reading-Score Profiles} \label{subsec:task5}
-The final primary experiment asks how the balance between two reading scores changes as more context becomes available. The context develops differently for the two models: \llama{} extends the ambiguous prompt one greedily generated token at a time, while \llada{} is given copies of each target reading with progressively fewer tokens masked. The first procedure follows context generated by the model; the second varies how much of a known target is visible during reconstruction scoring. The two curves are reported side by side to show how the reading-score balance develops under each procedure.
+\begin{samepage}
+\subsection{Reading-Score Profiles (RQ3)} \label{subsec:task5}
+The reading-score profiles track how the balance between two reading scores changes as more text becomes available for scoring. In the ranking experiment, the continuation stayed the same while the prompt changed. Here, the two annotated readings stay fixed, and each model scores them repeatedly as the text available to its scorer changes.
 
-For each item, the two selected readings are denoted \(y_a\) and \(y_b\). Each model scores these same sentences at 21 states: an initial state and 20 later states in its procedure. At each state, the two losses are converted into weights that sum to one, and their balance is measured with entropy. The sequence of 21 values forms the \emph{reading-score profile} used here. The target wording stays fixed throughout, so changes reflect the scoring context and, for LLaDA, the sampled masks.
+\end{samepage}
 
-Figure~\ref{fig:commitment_measurement} shows the initial, middle, and final states. Moving along the LLaMA row adds generated context; moving along the LLaDA row reduces the fraction of target tokens that are masked. The horizontal scale shows the fraction of each procedure completed, rather than an equal number of generation steps for both models.
+\subsubsection{Profile Construction}
+For \llama{}, the ambiguous prompt grows by one generated token at a time. The model always chooses the most probable next token, a procedure known as \emph{greedy generation}. For \llada{}, the ambiguous prompt stays fixed. Instead, the scoring procedure masks progressively less of each target reading, so more of that reading is visible during reconstruction.
+
+\begin{samepage}
+Let \(y_a\) and \(y_b\) denote the two selected gold readings for an example. Each model scores both readings at the start of its procedure and at 20 subsequent points. At each point, the two losses are converted into weights that sum to one, with more weight given to the reading with the lower loss. A single entropy value then describes how evenly the weight is split. The 21 entropy values, in order, form the \emph{reading-score profile}.
+
+\end{samepage}
+
+Figure~\ref{fig:commitment_measurement} shows three of the 21 profile points. Numbering the points from \(t=0\) to \(t=20\) gives the relative position \(u=t/20\): the start, midpoint, and end are at \(0\%\), \(50\%\), and \(100\%\). Equal percentages mark the same relative position in the two procedures, not the same kind or amount of information available for scoring.
 
 \input{figures/commitment_measurement}
 
-To construct these profiles, the experiment uses all 543 ambiguous AMBIENT items. For ambiguity in the premise, that sentence supplies the prompt and its disambiguations supply the targets; hypothesis-only items use the hypothesis and its disambiguations. If both sentences are ambiguous, the premise is selected, as in the free-continuation coverage experiment. Every selected sentence has enough non-empty gold readings to form a target pair.
+In the music-school example, both models start with the ambiguous premise ``I don't know how big the music school is.'' They score two readings of ``big'': the attendance reading \(y_a\), ``I don't know how many people attend the music school,'' and the building-size reading \(y_b\), ``I don't know how big the music school building is.''
 
-To compare readings with different NLI consequences where possible, the selection rule first pairs an entailment reading with a contradiction reading. If no contradiction reading exists, an entailment reading is paired with a neutral or other labeled reading. Remaining cases use the first two distinct texts after a fixed sort by label, text length, and text. Every profile therefore contains exactly two targets.
+As in the free-continuation experiment, the procedure selects the premise if AMBIENT marks it as ambiguous and the hypothesis otherwise. It then selects two annotated readings of that sentence, pairing an entailment reading with one that has a different NLI label when possible. In 11 of the 543 examples, the selected annotations differ only in the other sentence, leaving identical target texts. Scoring the same text twice cannot show a preference between two readings, so the analysis excludes those profiles. It uses the profiles for the remaining 532 examples without changing or rescoring their targets. Appendix~\ref{app:profile-target-selection} gives the full selection rule.
 
 \begin{samepage}
-For the music-school item, \(y_a\) is ``I don't know how many people attend the music school'' and \(y_b\) is ``I don't know how big the music school building is.''
-
-The profile summarizes how strongly the scores favor either reading, regardless of which reading has the lower loss. To obtain one measure of this balance at each state, the two losses are first converted into weights, whose entropy is then calculated. Let \(t\) index the state and let \(\mathcal{L}_t(y_a)\) and \(\mathcal{L}_t(y_b)\) be the total losses of the two targets at that state. A softmax of their negatives gives the lower-loss reading more weight while making the two weights sum to one:
+At profile point \(t\), let \(\mathcal{L}_t(y_a)\) and \(\mathcal{L}_t(y_b)\) be the total losses assigned to the two readings under the model's scoring condition. These are sequence-level losses, not per-token averages, so their difference can reflect target length as well as token predictability. The analysis applies softmax to the negative losses: it exponentiates each negative loss and divides by the sum of the two exponentials. A lower loss thus gives a larger weight, and the weights \(\pi_t(y_a)\) and \(\pi_t(y_b)\) sum to one:
 \begin{equation} \label{eq:reading_softmax}
     \begin{aligned}
-        \pi_t(y_a)
-        &=\frac{\exp[-\mathcal{L}_t(y_a)]}
-        {\exp[-\mathcal{L}_t(y_a)]+\exp[-\mathcal{L}_t(y_b)]},\\
-        \pi_t(y_b)
-        &=\frac{\exp[-\mathcal{L}_t(y_b)]}
-        {\exp[-\mathcal{L}_t(y_a)]+\exp[-\mathcal{L}_t(y_b)]}.
+        \pi_t(y_a)&=\frac{\exp[-\mathcal{L}_t(y_a)]}{\exp[-\mathcal{L}_t(y_a)]+\exp[-\mathcal{L}_t(y_b)]},\\
+        \pi_t(y_b)&=\frac{\exp[-\mathcal{L}_t(y_b)]}{\exp[-\mathcal{L}_t(y_a)]+\exp[-\mathcal{L}_t(y_b)]}.
     \end{aligned}
 \end{equation}
 \end{samepage}
-The weights \(\pi_t(y_a)\) and \(\pi_t(y_b)\) summarize the score comparison; they are not calibrated probabilities of generating the two readings. Their standard binary Shannon entropy measures how evenly they are divided. As for probe entropy, base-two logarithms express the result in bits \cite{shannon1948mathematical}:
+
+\pagebreak[0]
+\begin{samepage}
+The two weights reflect the relative losses of the selected readings. They do not tell us how likely either reading is to appear in a free continuation. To summarize how evenly the weights are split, the analysis uses the same binary Shannon entropy as in Equation~\ref{eq:probe_entropy}, but with score-derived weights instead of class probabilities. The base-two logarithms give the entropy \(H_t\) at point \(t\) in bits:
 \begin{equation} \label{eq:commitment_entropy}
-    H_t=
-    -\pi_t(y_a)\log_2\pi_t(y_a)
-    -\pi_t(y_b)\log_2\pi_t(y_b).
+    H_t=-\pi_t(y_a)\log_2\pi_t(y_a)-\pi_t(y_b)\log_2\pi_t(y_b).
 \end{equation}
-Equal weights \((0.5,0.5)\) give \(H_t=1\) bit. As one weight grows toward one and the other falls toward zero, entropy decreases; for example, \((0.9,0.1)\) gives \(H_t\approx0.47\) bits. A falling curve therefore means that the weights increasingly favor one reading. A rising curve means they become more balanced. Entropy records the degree of this imbalance, not which reading has the larger weight.
+\end{samepage}
 
-The archived LLaMA run makes this calculation concrete for the music-school item. With only the ambiguous prompt as context, the attendance and building-size readings receive total losses of 13.99 and 14.53, respectively. Equation~\ref{eq:reading_softmax} converts the unrounded losses to weights of approximately \(0.632\) and \(0.368\); Equation~\ref{eq:commitment_entropy} then gives about \(0.95\) bits. The attendance reading has the lower loss, but the two weights are still relatively balanced. Subsequent states repeat this calculation for the same targets after the scoring context changes.
+An even split of \(0.5\) and \(0.5\) gives an entropy of one bit. A split of \(0.9\) and \(0.1\) gives about \(0.47\) bits, whichever reading receives the larger weight. Entropy approaches zero as one reading receives nearly all the weight. A rising profile means the weights become more even; a falling profile means they become more one-sided. The profile shows how the imbalance changes, not which reading has the larger weight.
 
-For \llama{}, this change in context is obtained by extending the prompt. Let \(x_t\) denote the ambiguous prompt followed by the first \(t\) greedily generated tokens. At \(t=0\), \(x_0\) is the prompt alone. The exact continuation NLL from Equation~\ref{eq:ar_nll} is computed once for \(y_a\) and once for \(y_b\) given this prefix. One token is then generated and appended before both targets are rescored. In the archived music-school example, the first extension changes the context to ``I don't know how big the music school is. I''. Both complete target sentences are now scored as continuations of that longer context. After 20 such extensions, the 21 entropy values show how the score balance changes as self-generated left-to-right context accumulates.
+At the first point of the archived \llama{} profile for the music-school example, the model scores both readings given only the ambiguous prompt. The total loss is \(13.99\) for the attendance reading \(y_a\) and \(14.53\) for the building-size reading \(y_b\). Applying Equation~\ref{eq:reading_softmax} to the unrounded losses gives weights of about \(0.632\) and \(0.368\), respectively. The attendance reading receives more weight, but the split is still fairly even: the entropy is about \(0.95\) bits (Equation~\ref{eq:commitment_entropy}).
 
-For \llada{}, the changing context comes from visible target tokens rather than generated text. Let \(x\) denote the ambiguous prompt, which stays visible and unchanged. Initially, every target token is replaced by a mask, so no target words are visible; the mask positions still show the model how long the target is. Later states expose more of the target itself. Each target is scored separately at every state \(t\in\{0,\ldots,20\}\). The requested fraction of masked tokens is
+At the next point in the music-school profile, one generated token extends the scoring context to ``I don't know how big the music school is. I''. Let \(x_t\) denote the decoded scoring context after \(t\) greedy generation steps, with \(x_0\) the ambiguous prompt alone. At each point, \llama{} scores both complete targets \(y_a\) and \(y_b\) given \(x_t\), using the autoregressive NLL from Equation~\ref{eq:ar_nll}. The procedure runs all 20 generation steps even if the model produces an end-of-sequence token. Since decoding omits special tokens, the text used for scoring can stay unchanged between consecutive points.
+
+For \llada{}, the ambiguous prompt \(x\) stays fully visible and unchanged. What changes is how much of each target reading the scorer masks. At the first profile point, every target token is masked, so the scorer sees the target's length but not its wording. From \(t=0\) to \(t=20\), the requested masked fraction \(r_t\) decreases from one to zero in steps of \(1/20\). This schedule sets the requested fraction, not the number of tokens actually masked:
 \begin{equation} \label{eq:mask_ratio}
-    r_t = 1 - \frac{t}{20}.
+    r_t=1-\frac{t}{20}.
 \end{equation}
-This schedule runs from fully masked to fully visible, but the scorer needs at least one token to predict. For a target \(y=(w_1,\ldots,w_L)\) with \(L\) tokens, the actual mask count \(n_t\) is therefore the requested fraction times the length, rounded to an integer and kept at a minimum of one. Dividing that count by the target length gives the effective mask fraction \(\rho_t\):
+\begin{samepage}
+For a target \(y=(w_1,\ldots,w_L)\) with \(L\) tokens, the scorer multiplies the requested fraction \(r_t\) by \(L\) and rounds to the nearest integer. It masks at least one token so that there is always a token to reconstruct. Let \(n_t\) be the resulting number of masked tokens. Dividing it by \(L\) gives the fraction \(\rho_t\) that is actually masked:
 \begin{equation} \label{eq:masked_token_count}
     \begin{aligned}
         n_t&=\max\!\left(1,\operatorname{round}(r_tL)\right),\\
         \rho_t&=\frac{n_t}{L}.
     \end{aligned}
 \end{equation}
-The effective fractions can differ slightly between targets of different lengths. At the final state, \(t=20\), each target has exactly one masked token.
+\end{samepage}
+At a given profile point, both readings use the same requested fraction \(r_t\), but different target lengths can give different actual masked fractions \(\rho_t\). For a given reading, consecutive points can also mask the same number of tokens. At the final point, exactly one token per reading remains masked even though \(r_{20}=0\).
 
-The reconstruction score in Equation~\ref{eq:mc_loss} averages over different numbers of masked tokens. Here, a state represents one specified amount of visible context, so every one of its \(K\) samples masks the same number \(n_t\). New random masking patterns are drawn at each state; later states use fewer masked positions to expose more target tokens. Let \(M_{t,k}\) contain the \(n_t\) positions chosen uniformly at random for sample \(k\) at state \(t\). Their contribution is
-\begin{equation} \label{eq:profile_masking_loss}
-    R_{t,k}(y\mid x)
-    =\frac{1}{\rho_t}
-    \sum_{j\in M_{t,k}}
-    -\log p_\theta
-    \!\left(w_j\mid x,y_{\setminus M_{t,k}}\right).
-\end{equation}
-As in the earlier reconstruction score, the sum counts losses only at masked positions, and dividing by \(\rho_t\) rescales it to the full target length.
+For a given target and profile point, the scorer holds the mask count \(n_t\) fixed across all \(K\) draws. The ranking estimator, by contrast, averages over different mask counts (Equation~\ref{eq:mc_loss}). In draw \(k\), the scorer selects a set \(M_{t,k}\) of \(n_t\) distinct target positions uniformly at random. The same set can occur in more than one draw. At the first point there is only one possible set, containing all target positions. At the final point there are \(L\) possible sets, one for each position that can be masked on its own. The scorer draws masks at each point rather than progressively uncovering a single initial pattern.
 
-The target loss at state \(t\) averages the \(K\) masking patterns:
+For each draw \(k\), the scorer predicts the original tokens at the masked positions \(M_{t,k}\) using the unchanged prompt \(x\) and the visible tokens of the target \(y\). It sums the negative log probabilities of those original tokens and divides by the actual masked fraction \(\rho_t\) to rescale the loss to the full target length (Equation~\ref{eq:single_mask_reconstruction}). Let \(R_{t,k}(y\mid x)\) denote this rescaled loss. The reconstruction loss for the target at profile point \(t\) is the average over all \(K\) draws:
 \begin{equation} \label{eq:profile_reconstruction}
-    \mathcal{L}^{\mathrm{rec}}_t(y\mid x)
-    =\frac{1}{K}\sum_{k=1}^{K}
-    R_{t,k}(y\mid x).
+    \mathcal{L}^{\mathrm{rec}}_t(y\mid x)=\frac{1}{K}\sum_{k=1}^{K}R_{t,k}(y\mid x).
 \end{equation}
-The calculation is performed separately for \(y_a\) and \(y_b\), and the resulting losses enter Equation~\ref{eq:reading_softmax}. For example, if \(L=10\) and \(r_t=0.5\), then \(n_t=5\) and \(\rho_t=0.5\): each sample masks five positions and doubles their summed reconstruction loss before it enters the average.
 
-The gold-reading profile compares two valid interpretations of the same ambiguous sentence. Two controls test whether its shape depends on both targets being readings of that same ambiguity. The \emph{distractor control} replaces one target with the fixed distractor and pairs it with the closest-length gold reading, so only one target remains a valid reading. The \emph{cross-instance matched control} instead pairs \(y_a\) with a gold reading from another item, preserving the premise/hypothesis side and NLI label while minimizing the length difference. Its targets are annotated readings, but they express interpretations of different inputs. Length is matched because the profile uses total target losses summed over tokens. Both controls use the same scoring and entropy calculations as the gold-reading comparison.
+\begin{samepage}
+At the midpoint \(t=10\), the scorer masks five positions per draw for a ten-token target. Since this is half the target, it doubles the sum of the five masked-token losses before averaging over the \(K\) draws. The scorer does this separately for each reading, using that reading's token count. The two averaged losses determine the weights in Equation~\ref{eq:reading_softmax}, and their entropy gives the single profile value \(H_t\) in Equation~\ref{eq:commitment_entropy}.
 
-For reporting, the 21 states are mapped to normalized progress \(u=t/20\), from \(0\%\) to \(100\%\) of each model's own procedure. The plots interpolate each profile onto 101 equally spaced positions to provide a common display grid before averaging across instances; the scalar summaries use the original 21 entropy values. The plotted bands are pointwise normal-approximation 95\% confidence intervals around the mean.
+\end{samepage}
 
-Each constructed profile is summarized by five descriptive quantities defined for this analysis. \emph{Start entropy}, \(H_0\), records the initial score balance; \emph{end entropy}, \(H_{100}\), records the balance after the procedure is complete. Here, the subscript 100 refers to 100\% progress, or state \(t=20\). A curve can also become more balanced between these endpoints, which is captured by its \emph{peak entropy}, \(H_{\max}\), the largest value among the 21 states.
+\subsubsection{Profile Summaries and Control Comparisons}
+The analysis first summarizes each profile on its own, then averages the summaries across AMBIENT examples. \emph{Start entropy} \(H_0\) describes the balance at the first point. \emph{Endpoint entropy} \(H_{100}\) describes it at the last point, \(t=20\), which is \(100\%\) progress. The weights can be most balanced at an intermediate point, so \emph{maximum entropy} \(H_{\max}\) takes the highest of the 21 values. Profiles can peak at different points. The mean of their maxima can therefore be higher than the maximum of the averaged curve.
 
-To summarize the balance throughout the procedure, the \emph{area under the entropy curve} (AUC) is computed by trapezoidal integration of each item's piecewise-linear profile over \(u\in[0,1]\). The reported value averages these areas across items. AUC summarizes average entropy over progress, so two curves can have the same area despite different shapes or endpoints. Since both progress \(u\) and entropy \(H_t\) range from zero to one, their AUC also lies in this interval.
+Start, endpoint, and maximum entropy each describe one point. The \emph{area under the entropy curve} (AUC) instead summarizes the full profile. The analysis connects adjacent measured points with straight lines and calculates the area using the trapezoidal rule. Since relative progress \(u\) runs from zero to one, this area equals the average entropy along the interpolated curve. AUC ranges from zero to one, with higher values indicating more even weights on average. Different curve shapes or endpoints can still give the same AUC.
 
-The final measure, \emph{Collapse Rate}, counts how often a profile ends with strongly unequal weights. It is defined in this thesis as the proportion of items with \(H_{100}<0.05\) bits. At this cutoff, the larger weight is \(0.9944\), or \(99.44\%\), to four decimal places. The measure complements continuous end entropy with a count of such endpoints. The reported experiment uses this fixed threshold; no threshold sweep was conducted.
+Mean endpoint entropy describes how evenly the final weights are split on average. The \emph{Collapse Rate} instead reports how often the split is strongly one-sided: it is the share of profiles with \(H_{100}<0.05\) bits. At the cutoff, one reading receives about \(99.44\%\) of the weight.
 
-Percentile-bootstrap confidence intervals use 5,000 resamples of complete AMBIENT items with replacement, keeping all 21 states of each profile together \cite{efron1979bootstrap,efron1993introduction}. Paired resampling matches models by item identifier and reports descriptive differences \(\Delta=\text{LLaDA}-\text{LLaMA}\). These intervals quantify variation across items; they do not calibrate the underlying NLL and reconstruction scales. Cross-model differences in entropy, including the threshold-based Collapse Rate, must therefore be read as differences between the constructed profiles rather than calibrated differences in uncertainty.
+Both control comparisons use the same 532 examples and the same ambiguous prompts as the main comparison. They change the texts being scored to check whether similar profiles occur without comparing two valid readings of the same sentence. The \emph{distractor control} pairs the stored distractor with the annotated reading closest to it in word count. This reading is chosen specifically for the control and need not be one of the two targets in the main comparison.
 
-The generation and scoring budgets are fixed across items: LLaMA appends 20 greedily generated tokens, and the scorer averages \(K=128\) masking patterns per target at each LLaDA state. A seed derived from the run seed, prompt, target, and mask ratio makes the mask selection reproducible; the run seed is 42. This experiment has no separate \(K\)-sweep, so convergence of the profile estimates at this sampling budget has not been established.
+The \emph{cross-instance matched control} uses an annotated reading rather than a distractor as the second target. It keeps \(y_a\) from the main comparison and replaces \(y_b\) with a reading from another AMBIENT example. Among readings with the same sentence role and NLI label as \(y_a\), it chooses the one closest to \(y_a\) in word count. Both controls match by word count to limit differences in target length, although similar word counts do not guarantee similar token counts. This matters because the losses are summed over tokens. The main comparison and both controls use the same scoring and entropy calculations.
 
+To estimate how much the differences between the models' profile summaries might vary with a different sample of AMBIENT examples, the analysis uses a paired percentile bootstrap \cite{efron1979bootstrap,efron1993introduction}. In each of 5,000 replicates, it draws 532 examples with replacement, keeping the two saved profiles for each selected example together. For each measure, it then calculates the difference between the two model means (\(\Delta=\text{LLaDA}-\text{LLaMA}\)). The 2.5th and 97.5th percentiles of the resulting differences give the bounds of the 95\% confidence interval.
+
+The plots show how mean entropy changes over the course of each model's profile. For plotting, the 21 measured values of each profile are linearly interpolated onto 101 equally spaced positions. The interpolated values are then averaged across examples at each position. The shaded bands show pointwise 95\% confidence intervals for each model's mean curve, computed using a normal approximation. The profile summaries, by contrast, use the original 21 points. The bootstrap intervals above describe uncertainty in the differences between the models' summaries.
+
+For each target at each profile point, the \llada{} scorer averages the losses from \(K=128\) sampled masking patterns. The runs use seed 42. To make the mask draws reproducible, the scorer derives a local seed from the run seed, the prompt, the target text, and the requested masked fraction (Appendix~\ref{app:task5-controls}).
+
+\begin{samepage}
+Section~\ref{subsec:results_task5} compares the models' mean entropy curves and profile summaries for pairs of readings of the same sentence. It then checks which differences also appear when the target pair includes a distractor or a reading from another example.
+\par
+\end{samepage}
+
+\begin{samepage}
 \subsection{Prompted Ambiguity Explanation} \label{subsec:task6}
-This supplementary experiment asks whether the instruction-tuned models can state two readings and explain how each affects the NLI relation when explicitly prompted. A separate LLM judges which response explains the alternatives more clearly. The task complements free-continuation coverage: a model may omit a reading in ordinary continuation yet express it when asked. Since this uses instruction-tuned models and a different task, the result is reported separately from the three primary base-model comparisons.
+The free-continuation experiment examines which readings appear when the base models continue an ambiguous sentence. This supplementary experiment changes both the task and the model variants: it asks their instruction-tuned counterparts to explain two readings and say what each implies for the NLI relation between the premise and hypothesis. A separate language model compares excerpts from the two responses to each example.
+\par
+\end{samepage}
 
-The comparison uses the instruction-tuned LLaMA and LLaDA models listed in Table~\ref{tab:model_roles}. Each generates one response for every original AMBIENT premise--hypothesis pair, giving 543 response pairs for blind comparison. Each original item is included once, including those with ambiguity in both sentences. In the prompt, the premise is displayed as the context and the hypothesis as the claim.
+Both instruction-tuned models (Table~\ref{tab:model_roles}) receive the original premise and hypothesis for each of the 543 ambiguous AMBIENT examples. Each model generates one response per example, even if both sentences are annotated as ambiguous, so the judge compares 543 response pairs. In the prompt, the premise is labeled \emph{context} and the hypothesis \emph{claim}.
 
-For each pair, the prompt asks for two distinct interpretations of the context and whether the claim is true, false, or inconclusive under each one. Appendix~\ref{app:prompts} reproduces the full instruction and its worked example. In this wording, the three outcomes correspond to entailment, contradiction, and neutral, respectively. A one-shot cat example demonstrates the requested reasoning and numbered-list format, and a fixed assistant prefix begins the first list item.
+The prompt asks for two distinct readings of the context that lead to different judgments about the claim. For each reading, the model is asked whether the claim is true, false, or inconclusive given the context alone. These judgments correspond to entailment, contradiction, and neutral, respectively. A worked example shows how to present the readings and their judgments in a numbered list (Appendix~\ref{app:prompts}). To cue the same format for the AMBIENT example, the prompt supplies a fixed opening sentence and the first list marker.
 
-This instruction locates ambiguity in the premise, whereas 141 of the evaluated items are marked ambiguous only in the hypothesis. For those items, the request for two interpretations of the context does not target the annotated source of ambiguity. The experiment retains the same prompt throughout, so its aggregate describes responses to this fixed instruction across a mixture of premise-, hypothesis-, and both-side ambiguity.
+The prompt always asks for readings of the premise, even for the 141 examples in which AMBIENT marks only the hypothesis as ambiguous. The comparison retains these examples alongside those in which AMBIENT marks the premise as ambiguous.
 
-Before the judge receives the responses, prompt repetitions and chat-template remnants are removed. At most the first two numbered interpretations are retained, and a missing first list marker is restored when necessary.
+The judge receives an excerpt of at most two lines from each response. Generation continues after the supplied first list marker, so the fixed opening sentence is not included in the excerpt. After cutting off repeated prompt or dialogue text, the analysis keeps the first non-empty line and, if present, the first later line that starts with a numbered-list marker. The first marker is restored when needed. This means the judge can see a reading without seeing its full explanation if the explanation continues on later, unnumbered lines. Appendix~\ref{app:explanation_processing} gives the full selection procedure.
 
-The 70B LLaMA judge listed in Table~\ref{tab:model_roles} then compares the cleaned responses in a blind pairwise evaluation \cite{zheng2023judging}. For every item, the two outputs are randomly assigned to positions A and B using a fixed seed. As shown in Appendix~\ref{app:prompts}, the judge receives the original context and claim together with a worked comparison. It is instructed to prefer the response that more clearly states distinct ways of understanding the context and connects each one to the status of the claim.
+An instruction-tuned 70B LLaMA model compares the excerpts in a pairwise evaluation \cite{zheng2023judging} (Table~\ref{tab:model_roles}). The judge prompt begins with a worked comparison, followed by the original context and claim and the two response excerpts (Appendix~\ref{app:prompts}). The excerpts are presented as A and B in an order randomized with a fixed seed, without naming the models that produced them. The judge evaluates each pair once. It is asked to prefer the excerpt that more clearly distinguishes the readings and explains whether the claim follows, is contradicted, or remains undecided under each one.
 
-The judge selects Model A, Model B, or Tie. Empty or unparsable decisions are also recorded as ties. The final counts show how often the judge prefers each model's explanation under the stated criterion.
+The judge is asked to return \emph{Model A}, \emph{Model B}, or \emph{Tie}. Because A and B refer to positions rather than fixed models, the analysis uses the recorded assignment to identify which model produced the preferred excerpt. Explicit ties, empty replies, and replies that cannot be parsed all count as ties. The results report a count and a percentage of all comparisons for each outcome: a preference for LLaMA, a preference for LLaDA, or a tie.
 
-Blinding model identities and randomizing response order reduce direct identity and position cues. Because the judge belongs to the LLaMA family, its choices may still reflect family-specific style as well as explanatory clarity.
+Hiding model names limits direct identity cues, and randomizing the order avoids assigning either model to a fixed position. The judge and one of the generators nevertheless belong to the LLaMA family, so shared stylistic tendencies may influence its choices. The counts describe this judge's preferences for the excerpts it saw under this procedure.
 
-For response generation, the two evaluated models use temperature \(1.0\), top-\(p\) \(1.0\), top-\(k\) disabled, batch size 25, and base seed 42. LLaDA uses 128 reverse updates, and each response is capped at 160 new tokens. The judge uses temperature \(0.01\), top-\(k\) \(1\), a 10-token response cap, and one decision per item.
-
-
+For response generation, both instruction-tuned models use temperature \(1.0\), top-\(p=1.0\), and no top-\(k\) filtering. Each response is limited to 160 new tokens, and \lladainstructfull{} uses 128 reverse updates. Both generation runs use a batch size of 25 and a base seed of 42. For judging, the settings are temperature \(0.01\), top-\(k=1\), and a limit of 10 new tokens per decision.
+\clearpage

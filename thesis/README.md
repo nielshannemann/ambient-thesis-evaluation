@@ -1,7 +1,8 @@
 # Master's thesis workspace
 
-This directory contains the editable LaTeX source and the current compiled
-version of the master's thesis.
+This directory contains the editable LaTeX source of the master's thesis.
+Rebuild `main.pdf` locally to get the current version; the copy tracked in Git
+is from an earlier revision and is not the submission copy.
 
 ## Main files
 
@@ -11,7 +12,7 @@ version of the master's thesis.
 - `figures/`: TikZ and figure wrapper sources
 - `graphics/`: rendered figures used by the document
 - `tables/`: standalone table sources
-- `main.pdf`: current compiled thesis
+- `main.pdf`: compiled thesis, updated locally by the build
 
 Local review screenshots, temporary builds, LaTeX helper files, and recovery
 copies are intentionally excluded from version control.
@@ -36,14 +37,7 @@ latexmk -c
 
 ## Working across computers
 
-Pull before editing, then commit both source changes and the rebuilt PDF:
-
-```powershell
-git pull --ff-only
-git add thesis
-git commit -m "Update thesis"
-git push
-```
-
-Work on the `defense-preparation` branch so that the frozen submission state on
-`main` remains unchanged.
+Work on the `defense-preparation` branch so that the archived experiment
+revision on `main` remains unchanged. Stage changed source files and figures
+explicitly. Keep local review notes, build files, and the submission PDF out
+of the public repository.

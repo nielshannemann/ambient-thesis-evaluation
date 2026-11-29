@@ -1,0 +1,79 @@
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        font=\footnotesize,
+        >=Latex,
+        candidate/.style={
+            draw=black!40,
+            rounded corners=2pt,
+            text width=5.0cm,
+            minimum height=1.35cm,
+            inner sep=5pt,
+            align=left
+        },
+        pool/.style={
+            draw=black!40,
+            text width=5.0cm,
+            minimum height=0.55cm,
+            inner sep=5pt,
+            align=center
+        },
+        scoring/.style={
+            draw=black!40,
+            rounded corners=2pt,
+            text width=7.5cm,
+            minimum height=1.75cm,
+            inner sep=6pt,
+            align=left
+        },
+        flow/.style={->, thick, black!65}
+    ]
+        \node[anchor=west, font=\small\bfseries] at (-8.6,0)
+            {1. Generate continuations from each candidate};
+        \node[candidate, fill=tab_blue!8] (attendance) at (-5.8,-1.05)
+            {\textbf{Attendance reading}\\I don't know how many people attend the music school.};
+        \node[candidate, fill=tab_blue!8] (building) at (0,-1.05)
+            {\textbf{Building-size reading}\\I don't know how big the music school building is.};
+        \node[candidate, fill=tab_orange!12] (distractor) at (5.8,-1.05)
+            {\textbf{Distractor}\\I don't know how big the music library is.};
+
+        \node[pool, fill=tab_blue!4] (attendancepool) at (-5.8,-2.35)
+            {Attendance continuation pool};
+        \node[pool, fill=tab_blue!4] (buildingpool) at (0,-2.35)
+            {Building-size continuation pool};
+        \node[pool, fill=tab_orange!6] (distractorpool) at (5.8,-2.35)
+            {Distractor continuation pool};
+        \draw[flow] (attendance) -- (attendancepool);
+        \draw[flow] (building) -- (buildingpool);
+        \draw[flow] (distractor) -- (distractorpool);
+
+        \node[anchor=west, font=\small\bfseries] at (-8.6,-3.15)
+            {2. Score the same continuation in two contexts};
+        \node[draw=black!40, fill=tab_green!8, rounded corners=2pt,
+              text width=8.0cm, inner sep=5pt, align=center] (sample) at (0,-3.95)
+            {\textbf{One example from the attendance pool}\\It has about 300 students.};
+        \draw[flow, dashed] (attendancepool.west) -- (-8.85,-2.35)
+            -- (-8.85,-3.95) -- (sample.west);
+
+        \node[scoring, fill=tab_blue!8, anchor=north] (originalscore) at (-4.5,-4.90)
+            {\textbf{Original candidate as context}\\I don't know how many people attend the music school.\par\smallskip
+             \textbf{Unchanged continuation}\\It has about 300 students.};
+        \node[scoring, fill=black!5, anchor=north] (ambiguousscore) at (4.5,-4.90)
+            {\textbf{Ambiguous sentence as context}\\I don't know how big the music school is.\par\smallskip
+             \textbf{Unchanged continuation}\\It has about 300 students.};
+        \draw[flow] (sample.south) -- (0,-4.60) -| (originalscore.north);
+        \draw[flow] (sample.south) -- (0,-4.60) -| (ambiguousscore.north);
+
+        \node[draw=black!40, rounded corners=2pt, fill=black!3,
+              text width=16.6cm, inner sep=7pt, align=center,
+              anchor=north] (comparison) at (0,-7.40)
+            {\textbf{3. Compare the mean normalized loss gaps}\\[3pt]
+             Subtract the loss after the original candidate from the loss after the ambiguous sentence.\\
+             Divide each gap by the token count of the processed continuation, then average the retained gaps per candidate.\\[3pt]
+             Ranking succeeds when \textbf{both readings} have a smaller average gap than the distractor.};
+        \draw[flow] (originalscore.south) -- (originalscore.south |- comparison.north);
+        \draw[flow] (ambiguousscore.south) -- (ambiguousscore.south |- comparison.north);
+    \end{tikzpicture}
+    \caption{Schematic reading-ranking procedure for the music-school example. Each candidate prompts its own continuation pool. The same sampled text is scored after its original candidate and after the ambiguous sentence, using the same model and scoring method. In the main analysis, the loss gap for each retained continuation is normalized by its token count before averaging within each candidate pool. The illustrated continuation is hypothetical.}
+    \label{fig:reading_ranking_workflow}
+\end{figure}

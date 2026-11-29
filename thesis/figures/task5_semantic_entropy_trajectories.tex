@@ -1,6 +1,6 @@
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.78\textwidth, keepaspectratio]{graphics/task5_semantic_entropy_profiles.png}
-    \caption{Mean score-balance entropy along the LLaMA prefix curve and the LLaDA mask-ratio curve for 543 AMBIENT items. Shading shows pointwise 95\% confidence intervals; higher values indicate more balanced score-derived weights for the two readings.}
+    \includegraphics[width=0.78\textwidth, keepaspectratio]{graphics/task5_semantic_entropy_profiles_distinct.png}
+    \caption{Mean entropy of the score-derived weights for two annotated readings, averaged across 532 AMBIENT examples with distinct target texts. Progress means more generated context for \llama{} and more visible target tokens for \llada{}. Higher entropy indicates more evenly split weights. The shaded bands show pointwise \(95\%\) confidence intervals for each model's mean curve, using a normal approximation across examples.}
     \label{fig:task5_semantic_entropy_trajectories}
 \end{figure}

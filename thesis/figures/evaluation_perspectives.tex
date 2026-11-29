@@ -1,0 +1,65 @@
+\begin{figure}[!htbp]
+    \centering
+    \begingroup
+    \newcommand{\perspectivepanel}[4]{%
+        \parbox[t][4.25cm][t]{\linewidth}{\raggedright
+            \textbf{#1}\par\vspace{6pt}
+            {\color{black!30}\hrule height 0.3pt}\vspace{7pt}
+            \begingroup
+            \setlength{\tabcolsep}{0pt}
+            \renewcommand{\arraystretch}{1.0}
+            \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\scriptsize\color{black!65}}p{0.21\linewidth}@{\hspace{5pt}}X@{}}
+                Question & \parbox[t][0.90cm][t]{\linewidth}{\vspace{0pt}\raggedright #2}\\
+                Evidence & \parbox[t][1.00cm][t]{\linewidth}{\vspace{0pt}\raggedright #3}\\
+                Experiments & {\begin{tabularx}{\linewidth}[t]{@{}>{\raggedright\arraybackslash}X@{\hspace{5pt}}r@{}}
+                    #4
+                \end{tabularx}}
+            \end{tabularx}
+            \endgroup
+        }%
+    }
+    \begin{tikzpicture}[
+        panel/.style={
+            draw=black!45,
+            rounded corners=2pt,
+            fill=black!2,
+            text width=0.43\textwidth,
+            minimum height=4.85cm,
+            inner sep=8pt,
+            align=left,
+            font=\small
+        },
+        node distance=0.40cm and 0.50cm
+    ]
+        \node[panel] (outputs) {\perspectivepanel
+            {Generated responses}
+            {What does the model generate, and which readings does it express?}
+            {Generated texts, their meanings, and output quality.}
+            {Reading coverage & Sec.~\ref{subsec:task3}\\
+             Generation quality & Sec.~\ref{subsec:task2}\\
+             Prompted explanation & Sec.~\ref{subsec:task6}}
+        };
+        \node[panel, right=of outputs] (context) {\perspectivepanel
+            {Intermediate steps}
+            {How do predictions change as more text becomes available?}
+            {Changes in predictions, representations, or reading scores.}
+            {Reading-score profiles & Sec.~\ref{subsec:task5}}
+        };
+        \node[panel, below=of outputs] (states) {\perspectivepanel
+            {Internal representations}
+            {What information can be extracted, and how are token vectors organized?}
+            {Label prediction and the geometry of hidden states.}
+            {\mbox{Supporting analyses} \mbox{of hidden states} & Sec.~\ref{subsec:task4}}
+        };
+        \node[panel] (scores) at (context.center |- states.center) {\perspectivepanel
+            {Supplied texts}
+            {How well does a fixed text fit its context?}
+            {Sequence scores under different contexts.}
+            {Reading ranking & Sec.~\ref{subsec:study1}\\
+             Reading-score profiles & Sec.~\ref{subsec:task5}}
+        };
+    \end{tikzpicture}
+    \endgroup
+    \caption{Four complementary perspectives on ambiguity handling and their links to the experiments in this thesis. An experiment may draw on more than one perspective.}
+    \label{fig:evaluation_perspectives}
+\end{figure}

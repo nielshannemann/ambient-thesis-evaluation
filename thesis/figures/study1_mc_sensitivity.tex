@@ -1,6 +1,6 @@
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.94\textwidth]{study1_mc_sensitivity.png}
-    \caption{Strict normalized, artifact-filtered reading-ranking accuracy for LLaDA across Monte Carlo sample counts \(K\) and reverse-update budgets \(T\). The dashed line marks the LLaMA result with \(N=100\) continuations per candidate. The dotted line and gray band show the mean and central 95\% range over repeated subsampling of LLaMA to \(N=10\).}
+    \caption{All-readings ranking accuracy by number of masking patterns \(K\). Each solid line shows \llada{} at a fixed generation budget of \(T\) reverse updates, with \(N=10\) requested continuations per candidate. The dashed line shows the original \llama{} run (\(N=100\)). The dotted line and gray band show the mean and central \(95\%\) range across repetitions that subsample \llama{} to ten continuations per candidate before artifact filtering. All rankings use length-normalized loss gaps and exclude flagged continuations.}
     \label{fig:study1_mc_sensitivity}
 \end{figure}

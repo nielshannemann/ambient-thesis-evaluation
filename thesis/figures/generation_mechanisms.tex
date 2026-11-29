@@ -38,7 +38,7 @@
              \textit{followed by a masked continuation}\\[3pt]
              \texttt{[MASK] [MASK] ... [MASK]}};
         \node[diffusion] (df-state) at (4.15,0.00)
-            {\textbf{Partial reconstruction}\\[3pt]
+            {\textbf{Partially unmasked continuation}\\[3pt]
              \textit{Many} \texttt{[MASK]} \textit{were still in the paper}\\[-1pt]
              \textit{because the editor} \texttt{[MASK]} \textit{them.}};
         \node[diffusion] (df-output) at (4.15,-2.05)
@@ -48,6 +48,6 @@
         \draw[arrow] (df-prompt) -- node[right,font=\scriptsize]{reveal high-confidence predictions} (df-state);
         \draw[arrow] (df-state) -- node[right,font=\scriptsize]{further unmasking} (df-output);
     \end{tikzpicture}
-    \caption{Illustrative decoding contrast for a scope-ambiguous AMBIENT prompt \cite{liu2023ambient}. Autoregressive decoding fixes emitted tokens from left to right, whereas LLaDA-style decoding reveals masked continuation positions iteratively. The paths are hand-written examples, not model generations; either model could produce either continuation.}
+    \caption{Two ways to continue an ambiguous sentence from AMBIENT \cite{liu2023ambient}. On the left, autoregressive generation adds tokens from left to right. On the right, LLaDA-style generation gradually fills masked positions. The continuations illustrate the first and second readings in Section~\ref{subsec:motivation}, respectively, not which reading either model would produce.}
     \label{fig:generation_mechanisms}
 \end{figure}

@@ -89,7 +89,7 @@ def main() -> None:
     ax.set_xticklabels([str(value) for value in MC_SAMPLES])
     ax.set_ylim(0.35, 0.79)
     ax.set_xlabel(r"Monte Carlo masking patterns $K$")
-    ax.set_ylabel("Strict ranking accuracy")
+    ax.set_ylabel("All-readings ranking accuracy")
     ax.grid(axis="both", color="#D9D9D9", linewidth=0.7, alpha=0.7)
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(
