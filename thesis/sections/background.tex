@@ -84,7 +84,7 @@ Whereas the probe tests whether a classifier can predict the NLI label, the spec
 \par
 \end{samepage}
 
-\pagebreak[3]
+\newpage
 \begin{samepage}
 \subsection{Sequence Scoring in Autoregressive and Masked Diffusion Models} \label{subsec:cross_paradigm_scoring}
 The ranking and reading-score profile experiments use a different kind of evidence from generated responses or hidden states: how well the model scores a supplied text. The text being scored stays fixed; the information available for scoring changes. A \emph{sequence score} combines the model's predictions for individual tokens into one value for the supplied text. The sequence scores used in these two experiments are losses: a lower value means that the model finds the text easier to predict or reconstruct from the given context.
@@ -112,11 +112,6 @@ A continuation can help a model rank a reading correctly without being well writ
 \end{samepage}
 
 \newpage
-Figure~\ref{fig:evaluation_perspectives} connects the four perspectives reviewed in this chapter to the experiments. The reading-score profiles appear under both \emph{Supplied texts} and \emph{Intermediate steps}: they score the same two readings as \llama{} receives more generated context or \llada{} sees more of each reading.
-
-\input{figures/evaluation_perspectives}
-\FloatBarrier
-
 \begin{samepage}
 \subsection{Research Gap} \label{subsec:research_gap}
 AMBIENT's ranking test asks whether supplied readings rank ahead of a distractor, not which readings a model expresses on its own \cite{liu2023ambient}. Research on output variation shows why counting distinct responses cannot answer the second question: different answers may reflect the same reading \cite{ziletti2026clues}. Work on incremental disambiguation points to a further distinction: a finished response may make a reading clear without showing when the available context began to favor it \cite{madureira2024time,cao2025larger}.
@@ -124,4 +119,8 @@ AMBIENT's ranking test asks whether supplied readings rank ahead of a distractor
 The original AMBIENT study evaluated its ranking test with models that generate continuations autoregressively. It did not include a masked diffusion model \cite{liu2023ambient}. Autoregressive and masked diffusion models differ in which tokens can inform a prediction and when those tokens become available. This motivates comparing both the readings the models express and how their scores for the alternatives change under different context conditions. AMBIENT's annotations give ranking, coverage, and changes in score balance a common reference while keeping these questions distinct.
 \par
 \end{samepage}
+
+Figure~\ref{fig:evaluation_perspectives} links the evidence reviewed in this chapter to the experiments that use it. The reading-score profiles appear under both \emph{Supplied texts} and \emph{Intermediate steps} because they score the same two readings as more text becomes available.
+
+\input{figures/evaluation_perspectives}
 \clearpage

@@ -12,14 +12,14 @@ Which reading a continuation expresses may depend in part on which tokens, such 
 
 \input{figures/generation_mechanisms}
 
-Figure~\ref{fig:generation_mechanisms} shows two continuations that suggest different readings. But continuations can also express the same reading in different words or drift away from the prompt. To measure coverage, the thesis therefore compares continuations with the annotated readings rather than inferring coverage from variation alone.
+Figure~\ref{fig:generation_mechanisms} shows two continuations that suggest different readings. Variation can also come from rewording or topic drift, so the coverage analysis compares continuations with the annotated readings.
 
 \subsection{Basis of Comparison} \label{subsec:intro_setup}
 AMBIENT's annotated readings also serve as the reference for the ranking and reading-score profile experiments \cite{liu2023ambient}. In the benchmark's natural language inference (NLI) pairs, different readings can change the relation between a premise and a hypothesis. For each reading, AMBIENT records whether the hypothesis follows from the premise (\emph{entailment}), is ruled out by it (\emph{contradiction}), or remains open (\emph{neutral}).
 
 The main experiments compare two similarly sized \emph{base} models, \llamabasefull{} and \lladabasefull{}, neither of which has been instruction-tuned \cite{dubey2024llama,nie2025llada}. The models differ in training and design as well as in how they generate text, so the comparison cannot isolate the effect of the generation procedure.
 
-In the ranking experiment, the models generate continuations from each annotated reading and from a \emph{distractor}, a related but invalid alternative. In the editor example, the distractor replaces ``editor'' with ``armourer,'' changing who looked for mistakes rather than clarifying what the sentence means. Each model checks how easily it can predict or reconstruct the same continuation under two prompts: the reading or distractor it was generated from, and the ambiguous sentence. The ranking is based on how this changes when the prompt is switched. The idea is that a continuation from a valid reading should fit the ambiguous sentence better than one from the distractor. In free continuation, by contrast, the ambiguous sentence is the prompt from which the model generates.
+In the ranking experiment, the models generate continuations from each annotated reading and from a \emph{distractor}, a related but invalid alternative. In the editor example, the distractor replaces ``editor'' with ``armourer,'' changing who looked for mistakes rather than clarifying what the sentence means. Each model checks how easily it can predict or reconstruct the same continuation under two prompts: the reading or distractor it was generated from, and the ambiguous sentence. A reading or distractor ranks higher if switching to the ambiguous sentence leads to a smaller increase or a larger decrease in loss, on average. For example, a continuation about the armourer may make sense after the distractor but be unexpected after the original sentence about the editor. In free continuation, by contrast, the ambiguous sentence is the prompt from which the model generates.
 
 \FloatBarrier
 \subsection{Research Questions} \label{subsec:research_objectives}
