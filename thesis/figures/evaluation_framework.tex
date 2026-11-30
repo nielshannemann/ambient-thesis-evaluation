@@ -1,5 +1,6 @@
 \begin{figure}[H]
     \centering
+    \newcommand{\frameworkRef}[2]{\textcolor{black!75}{\hyperref[#2]{#1~\ref*{#2}}}}
     \begin{tikzpicture}[
         font=\scriptsize,
         >=Latex,
@@ -11,30 +12,30 @@
             inner sep=3pt
         },
         shared/.style={box, fill=black!6, text width=0.80\textwidth},
-        primary/.style={box, fill=tab_blue!10, text width=0.245\textwidth, minimum height=1.50cm},
-        control/.style={box, fill=tab_orange!12, text width=0.245\textwidth, minimum height=1.50cm},
-        secondary/.style={box, fill=tab_green!10, text width=0.245\textwidth, minimum height=1.50cm},
+        primary/.style={box, fill=tab_blue!10, text width=0.245\textwidth, minimum height=1.75cm},
+        control/.style={box, fill=tab_orange!12, text width=0.245\textwidth, minimum height=1.75cm},
+        secondary/.style={box, fill=tab_green!10, text width=0.245\textwidth, minimum height=1.75cm},
         arrow/.style={->, thick}
     ]
-        \node[shared] (data) {\textbf{AMBIENT examples}\\ambiguous sentence, annotated readings, NLI labels, and fixed distractor};
-        \node[shared, below=of data] (pipeline) {\textbf{Common evaluation rules}\\matched prompts and evaluation rules within each comparison; model-specific generation and scoring};
+        \node[shared] (data) {\textbf{AMBIENT examples}\\ambiguous sentence, annotated readings, NLI labels, and fixed distractor\\[2pt]\frameworkRef{Sec.}{subsec:ambient_concept}};
+        \node[shared, below=of data] (pipeline) {\textbf{Common evaluation rules}\\matched prompts and evaluation rules within each comparison; model-specific generation and scoring\\[2pt]\frameworkRef{Sec.}{subsec:unified_arch}};
 
         \node[primary, below=0.45cm of pipeline] (s3)
-            {\textbf{RQ2: Free-continuation coverage}\\fix the ambiguous prompt; compare sampled outputs with the readings};
+            {\textbf{RQ2: Free-continuation coverage}\\fix the ambiguous prompt; compare sampled outputs with the readings\\[2pt]\frameworkRef{Sec.}{subsec:task3}};
         \node[primary, left=0.45cm of s3] (s1)
-            {\textbf{RQ1: Reading ranking}\\generate from each reading or distractor; rescore after the ambiguous input};
+            {\textbf{RQ1: Reading ranking}\\generate from each reading or distractor; rescore after the ambiguous input\\[2pt]\frameworkRef{Sec.}{subsec:study1}};
         \node[primary, right=0.45cm of s3] (s5)
-            {\textbf{RQ3: Reading-score profiles}\\fix two readings; add context (LLaMA) or reveal target tokens (LLaDA)};
+            {\textbf{RQ3: Reading-score profiles}\\fix two readings; add context (LLaMA) or reveal target tokens (LLaDA)\\[2pt]\frameworkRef{Sec.}{subsec:task5}};
 
         \node[control, below=0.45cm of s3] (s4)
-            {\textbf{Supporting analyses}\\\textbf{of hidden states}\\linear probes and token-state geometry};
+            {\textbf{Supporting analyses}\\\textbf{of hidden states}\\linear probes and token-state geometry\\[2pt]\frameworkRef{Sec.}{subsec:task4}};
         \node[control] (s2) at (s1.center |- s4.center)
-            {\textbf{Generation quality}\\perplexity, dispersion, word overlap, and artifacts};
+            {\textbf{Generation quality}\\perplexity, dispersion, word overlap, and artifacts\\[2pt]\frameworkRef{Sec.}{subsec:task2}};
         \node[secondary] (s6) at (s5.center |- s4.center)
-            {\textbf{Prompted ambiguity}\\\textbf{explanation}\\instruction-following comparison};
+            {\textbf{Prompted ambiguity}\\\textbf{explanation}\\instruction-following comparison\\[2pt]\frameworkRef{Sec.}{subsec:task6}};
 
         \node[shared, below=0.38cm of s4] (robust)
-            {\textbf{Robustness checks}\\matched continuation counts, alternative scorers and NLI classifiers, NLI and artifact-filter thresholds, and control conditions};
+            {\textbf{Robustness checks}\\matched continuation counts, alternative scorers and NLI classifiers, NLI and artifact-filter thresholds, and control conditions\\[2pt]\frameworkRef{Appendix}{app:robustness}};
 
         \draw[arrow] (data) -- (pipeline);
         \draw[arrow] (pipeline) -- (s1);
@@ -44,6 +45,6 @@
         \draw[arrow] (s1) -- node[midway, fill=white, inner sep=1pt,
             font=\scriptsize] {same pools} (s2);
     \end{tikzpicture}
-    \caption{Evaluation design. The blue boxes show the three main experiments (RQ1--RQ3) and indicate what stays fixed and what changes in each. Orange boxes show supporting analyses, and the green box shows the supplementary experiment. The generation-quality analysis reuses the ranking pools. The bottom box lists checks used in different parts of the suite.}
+    \caption{Evaluation design. The blue boxes show the three main experiments (RQ1--RQ3) and indicate what stays fixed and what changes in each. Orange boxes show supporting analyses, and the green box shows the supplementary experiment. The generation-quality analysis reuses the ranking pools. The section numbers link to the corresponding methods, and the bottom box links to the appendix overview of robustness checks.}
     \label{fig:evaluation_framework}
 \end{figure}

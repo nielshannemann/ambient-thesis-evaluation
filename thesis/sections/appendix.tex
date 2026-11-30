@@ -82,7 +82,7 @@ Table~\ref{tab:app-task1-ci-matched} reports two kinds of intervals. The item bo
 \FloatBarrier
 Unlike the matched-count analysis, this comparison keeps the original continuation counts (\(N=100\) for \llama{} and \(N=10\) for \llada{}) and restricts evaluation to examples that both models can rank after filtering. At the best observed \llada{} setting (\(T=2\), \(K=256\)), 16 examples lack a usable score for at least one candidate. On the 527 examples evaluable for both models, \llama{} still has higher accuracy: \(399/527=0.757\) versus \(371/527=0.704\) for \llada{}.
 
-Both \llama{} temperature runs are evaluable on the same 543 examples. With length normalization and artifact filtering, 85 examples are ranked correctly at temperature \(2.0\) but not at \(1.0\), and 38 show the reverse pattern. This gives the higher-temperature run an advantage of \(8.66\) percentage points. The paired bootstrap draws 543 examples with replacement in each of 5,000 replicates (seed 42) and uses the same draw for both runs. The 95\% percentile confidence interval for the difference is \([4.79,12.71]\) percentage points. It reflects uncertainty from resampling examples, not from repeating generation. The higher-temperature run also leads under the other three evaluation variants. When both length normalization and artifact filtering are omitted, accuracy is \(0.884\) at \(2.0\) and \(0.779\) at \(1.0\).
+Both \llama{} temperature runs are evaluable on the same 543 examples. With length normalization and artifact filtering, 85 examples are ranked correctly at temperature \(2.0\) but not at \(1.0\), and 38 show the reverse pattern. This gives the higher-temperature run an advantage of \(8.66\) percentage points. The paired bootstrap draws 543 examples with replacement in each of 5,000 replicates (seed 42) and uses the same draw for both runs. The 95\% percentile confidence interval for the difference is \([4.79,12.71]\) percentage points. It reflects uncertainty from resampling examples, not from repeating generation. After subsampling to ten continuations per candidate, the mean accuracies at temperatures \(1.0\) and \(2.0\) are much closer: \(0.704\) and \(0.713\), respectively (Table~\ref{tab:app-task1-ci-matched}). At the original continuation counts, the higher-temperature run also leads under the other three evaluation variants. When both length normalization and artifact filtering are omitted, accuracy is \(0.884\) at \(2.0\) and \(0.779\) at \(1.0\).
 
 Table~\ref{tab:app-task1-k-filter} compares \llada{}'s ranking accuracy at \(K=128\) and \(K=256\) reconstruction samples. The default accuracy uses \(K=256\), as in Section~\ref{subsec:study1_results}. \llama{} has no \(K=128\) entry because its autoregressive NLL does not use reconstruction samples. The final two columns show the ranges of accuracy and artifact rates when only the filter thresholds change.
 
@@ -335,10 +335,12 @@ The differences below are \llada{} minus \llama{}. The 95\% confidence intervals
 
 In the cross-instance matched control, the estimated mean endpoint entropy difference is \(+0.119\) bits, in the same direction as in the gold-reading comparison. Unlike in the distractor control, the 95\% confidence interval \([+0.097,\allowbreak +0.141]\) excludes zero. \llada{} also has higher mean maximum entropy by \(0.281\) bits (95\% CI \([+0.247,\allowbreak +0.315]\)) and a lower Collapse Rate by \(26.5\) percentage points (95\% CI \([-30.6,\allowbreak -22.4]\)).
 
+To compare \llada{}'s losses at the start and end, the analysis takes the absolute difference between the two saved full-target reconstruction losses at steps 0 and 20 for each profile and averages these differences over the same 532 examples. The mean gap falls from \(14.4\) to \(5.2\) for gold readings, from \(33.3\) to \(11.3\) in the cross-instance control, and from \(12.5\) to \(10.4\) in the distractor control. In the distractor control, mean entropy is slightly lower at the endpoint despite the smaller mean loss gap. The source files in \path{results/task5/} are \path{llada.json}, \path{llada8b_random_matched_rewrite.json}, and \path{llada8b_distractor_rewrite.json}, respectively.
+
 \paragraph{Effect of excluding identical targets}
 Table~\ref{tab:app-task5-target-identity} compares all 543 archived examples with the 532 examples that have distinct target texts. The 11 identical-target profiles stay at one bit throughout, so including them raises mean entropy and lowers the Collapse Rate for both models. Excluding them changes the mean endpoint entropy difference (\llada{} minus \llama{}) from \(+0.0766\) to \(+0.0782\) bits and the Collapse Rate difference from \(-14.73\) to \(-15.04\) percentage points. Neither difference changes sign. The reported mean curves and bootstrap intervals use only the 532 retained examples.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \setlength{\tabcolsep}{3pt}
@@ -390,6 +392,7 @@ Table~\ref{tab:app-prompt-templates} summarizes the input formats used in the ma
 \paragraph{Prompted-explanation generation prompt}
 In the supplementary explanation experiment, the prompt presents the premise as context and the hypothesis as the claim. The blocks below show the prompt in order: a system instruction, a worked example, the target AMBIENT pair, and a fixed assistant prefix. The model continues after that prefix, which opens the numbered list of readings.
 
+\par\noindent\begin{minipage}{\linewidth}
 The system instruction specifies the task and response format:
 \begin{lstlisting}
 In each example, you will be given some context and a claim, where
@@ -398,6 +401,8 @@ context. Enumerate two distinct interpretations of the context that
 lead to different judgments about the claim. Format them strictly as
 a numbered list.
 \end{lstlisting}
+\end{minipage}
+\par
 
 \noindent\begin{minipage}{\linewidth}
 A worked example then demonstrates the requested response:
@@ -478,6 +483,7 @@ The archived experiment revision contains the original code and result summaries
     \item[Repository:] \url{https://github.com/nielshannemann/ambient-thesis-evaluation}
     \item[Archived experiment revision:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/commit/06565551f8998c744a500e33a2b92c19413058d5}{\texttt{06565551f8998c744a500e33a2b92c19413058d5}}
     \item[Analysis and reproduction revision:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/commit/50ce3041c4d24e85050b6eed71910eec3e930dfd}{\texttt{50ce3041c4d24e85050b6eed71910eec3e930dfd}}
+    \item[Thesis source branch:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/tree/defense-preparation}{\texttt{defense-preparation}}
     \item[Ranking data release:] \href{https://github.com/nielshannemann/ambient-thesis-evaluation/releases/tag/ranking-originals-20261103}{\texttt{ranking-originals-20261103}}
 \end{description}
 
@@ -631,9 +637,9 @@ The archive has one directory per original AMBIENT example, even when the summar
 
 \section{Representative Reproduction Commands}
 \label{app:commands}
-The commands in this appendix use Bash syntax and should be run from the repository root. The examples set \texttt{PYTHONPATH=src} where needed and show selected configurations. To repeat a full sweep, use the settings in Section~\ref{sec:methodology}. The numerical results in the thesis are based on the archived files.
+Run these Bash commands from the repository root after checking out the \texttt{defense-preparation} branch or the analysis and reproduction revision (Appendix~\ref{app:repository_reference}). The default branch, \texttt{main}, preserves the original experiment revision. The examples show selected configurations; Section~\ref{sec:methodology} gives the settings for the full sweep.
 
-Generation commands produce new model outputs. Evaluation commands instead use saved outputs, scores, or summaries, depending on the analysis. Any evaluation that needs the original ranking continuation pools requires restoring them first. Use a separate working copy or a different output location to avoid overwriting archived results.
+Generation examples write to new paths. Evaluation examples read archived files unless otherwise noted. To evaluate newly generated outputs, point the evaluation command to those files instead. Use a separate working copy for commands that write beside their inputs, and restore the original ranking pools there first if the analysis requires them.
 
 Download the ranking archive from the release linked in Appendix~\ref{app:recovered_ranking_archive}. If the restoration script is missing from your checkout, place the copy supplied with the release in \path{scripts/}. Run the command below from the repository root, replacing the example path with the path to the downloaded archive. The script verifies the archive's SHA-256 checksum and copies only missing files into the ranking runs' \path{example_dirs/} directories. It stops if an existing file differs from the archived copy or an archive path falls outside the permitted locations. Add \texttt{--check} to verify that all expected files are present and match the archive without writing anything.
 
@@ -647,7 +653,7 @@ python scripts/restore_ranking_archive.py \
 \subsection{Reading Ranking and Generation Quality}
 The \texttt{task1 run} examples generate and score continuations for two \llama{} temperatures and one \llada{} setting. The \texttt{task1 metrics} examples calculate ranking metrics from saved summary files. The \texttt{task2 evaluate} examples instead use the individual continuation files restored from the ranking archive. They use \llama{} and Pythia, respectively, as reference models for perplexity.
 
-The examples use the archived run paths so that each command can be matched to its saved results. Rerun the analyses in a separate working copy to leave the archive unchanged. For a fresh \texttt{task1 run}, choose an unused directory with \texttt{--output-dir}. The command can resume a run from an existing directory.
+Use an unused \texttt{--output-dir} for each fresh \texttt{task1 run}; an existing directory can resume a run. The \texttt{task1 metrics} command writes a metrics file beside the input summary. The \texttt{task2 evaluate} commands write suffixed metrics files into each input run directory. Run these evaluations in a separate working copy to keep the archive unchanged.
 \begin{lstlisting}
 PYTHONPATH=src python src/ambient/cli.py task1 run \
   --data-path data/test_baked.jsonl \
@@ -660,7 +666,7 @@ PYTHONPATH=src python src/ambient/cli.py task1 run \
   --temperature 1.0 \
   --top-p 1.0 \
   --top-k 0 \
-  --output-dir results/llama8b-n100
+  --output-dir results/task1_rerun/llama8b-n100
 
 PYTHONPATH=src python src/ambient/cli.py task1 run \
   --data-path data/test_baked.jsonl \
@@ -677,7 +683,7 @@ PYTHONPATH=src python src/ambient/cli.py task1 run \
   --temperature 1.0 \
   --top-p 1.0 \
   --top-k 0 \
-  --output-dir results/llada8b-n10-d2
+  --output-dir results/task1_rerun/llada8b-n10-d2
 
 PYTHONPATH=src python src/ambient/cli.py task1 run \
   --data-path data/test_baked.jsonl \
@@ -690,7 +696,7 @@ PYTHONPATH=src python src/ambient/cli.py task1 run \
   --temperature 2.0 \
   --top-p 1.0 \
   --top-k 0 \
-  --output-dir results/llama8b-n100-t2.0
+  --output-dir results/task1_rerun/llama8b-n100-t2.0
 \end{lstlisting}
 
 \noindent\begin{minipage}{\linewidth}
@@ -720,6 +726,7 @@ PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --ppl-model meta-llama/Meta-Llama-3.1-8B \
   --ppl-batch-size 16 \
   --embed-model all-MiniLM-L6-v2 \
+  --output-suffix reproduction_llama \
   --use-4bit
 \end{lstlisting}
 \end{minipage}
@@ -737,7 +744,7 @@ PYTHONPATH=src python src/ambient/cli.py task2 evaluate \
   --ppl-batch-size 64 \
   --ppl-max-length 128 \
   --skip-diversity \
-  --output-suffix pythia410m_ppl_all \
+  --output-suffix reproduction_pythia \
   --use-4bit
 \end{lstlisting}
 \end{minipage}
@@ -760,7 +767,7 @@ PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --temperature 1.0 \
   --top-p 1.0 \
   --top-k 0 \
-  --output-path results/task3/no_trailing_quotes/llama8b_ambiguous.json
+  --output-path results/task3_rerun/llama8b_ambiguous.json
 \end{lstlisting}
 \par\smallskip
 
@@ -781,7 +788,7 @@ PYTHONPATH=src python src/ambient/cli.py task3 generate \
   --temperature 1.0 \
   --top-p 1.0 \
   --top-k 0 \
-  --output-path results/task3/no_trailing_quotes/llada8b_ambiguous.json
+  --output-path results/task3_rerun/llada8b_ambiguous.json
 \end{lstlisting}
 \end{minipage}
 \par\smallskip
@@ -795,7 +802,8 @@ PYTHONPATH=src python src/ambient/cli.py task3 evaluate \
   --nli-thresholds argmax \
   --nli-batch-size 16 \
   --artifact-policy keep \
-  --duplicate-policy keep
+  --duplicate-policy keep \
+  --output-path results/task3_rerun/llama8b_ambiguous_metrics.json
 \end{lstlisting}
 \end{minipage}
 
@@ -814,7 +822,7 @@ PYTHONPATH=src python src/ambient/cli.py task4 evaluate \
   --probe-control-modes unambiguous_length_matched \
   --vne-input-mode sentence_only \
   --vne-control-conditions distractor_rewrite random_matched_rewrite \
-  --output-path results/task4/layerwise_probe_results_with_vne_controls.json
+  --output-path results/task4_rerun/layerwise_probe_results.json
 \end{lstlisting}
 
 The \texttt{task5 generate} examples produce new 21-point profiles for gold readings on the original 543 AMBIENT examples, before the exclusion described below. For \llama{}, each step after the initial point adds one greedily generated token to the scoring context. For \llada{}, the requested masked fraction decreases, but at least one token per target stays masked. \llada{} uses \(K=128\) reconstruction samples per target at each point.
@@ -832,7 +840,7 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --max-steps 20 \
   --seed 42 \
   --condition gold_disambiguation \
-  --output-path results/task5/llama.json
+  --output-path results/task5_rerun/llama.json
 \end{lstlisting}
 \end{minipage}
 \par\smallskip
@@ -850,7 +858,7 @@ PYTHONPATH=src python src/ambient/cli.py task5 generate \
   --cfg-scale 0.0 \
   --seed 42 \
   --condition gold_disambiguation \
-  --output-path results/task5/llada.json
+  --output-path results/task5_rerun/llada.json
 \end{lstlisting}
 \end{minipage}
 \par\smallskip
@@ -864,7 +872,7 @@ PYTHONPATH=src python src/ambient/cli.py task5 metrics \
   --bootstrap-reps 5000 \
   --ci-level 95 \
   --seed 42 \
-  --output-path results/task5/task5_decay_metrics.json
+  --output-path results/task5_rerun/task5_decay_metrics.json
 \end{lstlisting}
 \end{minipage}
 \par
